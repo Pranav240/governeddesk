@@ -40,15 +40,16 @@ export function SignUpForm({
     }
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/protected`,
+          emailRedirectTo: `${window.location.origin}/documents`,
         },
       });
       if (error) throw error;
-      router.push("/auth/sign-up-success");
+      // "Confirm email" is off, so sign-up returns a session: go straight in.
+      router.push(data.session ? "/documents" : "/auth/sign-up-success");
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {
