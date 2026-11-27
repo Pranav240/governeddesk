@@ -1,0 +1,21 @@
+[project]
+name = "governeddesk-api"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.14.0",
+    "fastapi>=0.165.0",
+    "fastembed>=0.9.1",
+    "langchain-text-splitters>=1.2.0",
+    "pypdf>=7.2.0",
+    "python-docx>=1.2.0",
+    "supabase>=2.34.1",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
