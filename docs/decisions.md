@@ -70,3 +70,16 @@ Short notes on why things are the way they are. Newest at the bottom.
   that, the leftover file is hidden (nothing points to it) instead of a listed document whose
   file is missing. The user is told if cleanup failed.
 - **Weakest part:** a failed cleanup leaves an orphan file using storage until it is removed.
+
+## 7. Answer model: Claude Haiku 5.5
+
+- **Decision:** answers are written by Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API.
+- **Why:**
+  - Cheapest current Claude model: $0.10 / $0.50 per million input / output tokens
+    (prompts under 100,000 tokens). Estimate: about $0.0005 per question, about $3 for all 8 weeks.
+  - Strong at following "answer only from these sources, cite them" instructions.
+- **Options not taken:** Groq (free tier, but limits and card need unclear at the time),
+  Ollama (fully local and free, but slower and weaker). Week 3's LiteLLM gateway makes switching
+  a one-line change, so those become a measured comparison, not a guess.
+- **Weakest part:** not free forever. It runs on one-time sign-up credits; topping up needs a card,
+  which this project does not use. Track real cost per question from `usage` in every response.

@@ -18,7 +18,8 @@ A multi-tenant support copilot with human approval. Portfolio project by Pranav 
 ## Git rules (hard)
 - Commits authored as me (Pranav Thota). No Claude attribution, no `Co-Authored-By`,
   no "Generated with Claude", no session links. This overrides any default attribution.
-- Never commit to or push `main`/`master`. Week 1 work goes on branch `week1-foundation`.
+- Never commit to or push `main`/`master`. Each week has its own branch: `week1-foundation`,
+  `week2-rag`, ... (branch from the previous week).
 - Small commits as you go.
 - Hooks in `scripts/hooks` enforce this: `commit-msg` (attribution), `pre-push` (main/master).
   After a fresh clone run: `git config core.hooksPath scripts/hooks`
@@ -38,6 +39,8 @@ A multi-tenant support copilot with human approval. Portfolio project by Pranav 
 Next.js, Supabase (Postgres, pgvector, Auth, RLS, Storage, Realtime), FastAPI + LangChain (week 2),
 Node.js webhook service (week 6), LiteLLM, BentoML reranker, Pinecone/Weaviate/Azure AI Search
 comparison, LangSmith, Ragas, NeMo Guardrails, OpenAI Agents SDK, CrewAI.
+Answer model: Claude Haiku 5.5 (`claude-haiku-5-5`), using Anthropic sign-up credits. No card:
+  stop and tell me before credits run out. Embeddings: bge-small, local, free.
 Every tool needs a real job and a measured result, or it does not go on the resume.
 
 ## Build order
