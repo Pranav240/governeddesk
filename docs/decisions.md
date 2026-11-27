@@ -83,3 +83,18 @@ Short notes on why things are the way they are. Newest at the bottom.
   a one-line change, so those become a measured comparison, not a guess.
 - **Weakest part:** not free forever. It runs on one-time sign-up credits; topping up needs a card,
   which this project does not use. Track real cost per question from `usage` in every response.
+
+## 8. Refusing weak answers: three gates
+
+- **Decision:** `/ask` refuses unless all three pass:
+  1. **Retrieval gate:** best chunk cosine similarity >= 0.60. Below that, no model call (free, fast).
+  2. **Model gate:** Claude returns structured output with `answerable`; false means refuse.
+  3. **Citation gate:** every cited number (listed or inline `[n]`) must be a source we sent.
+     No valid citation means no answer.
+- **Why 0.60:** week 2 eval (`docs/eval-week2.md`): lowest top similarity for an answerable
+  question was 0.6285; 0.60 leaves a 0.03 margin so gate 1 never blocks a real answer.
+  Gate 1 alone caught 5 of 6 unanswerable questions; gate 2 caught the 6th (0.687, above the cut).
+- **Why search runs as the user:** `match_chunks()` is `security invoker`, so RLS limits results to
+  the user's companies. The eval checks that company B's chunks never reach company A (0 leaks).
+- **Weakest part:** 0.60 was set and measured on the same 20 synthetic questions, on a tiny corpus
+  (one chunk per document). Week 4 re-measures on a larger corpus with held-out questions.

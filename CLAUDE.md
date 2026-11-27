@@ -52,7 +52,7 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 - `scripts/rls-test.mjs` RLS isolation test (28 checks, throwaway users, cleans up)
 - `scripts/storage-limits-test.mjs` bucket size/type limits, bypassing the web form (`npm run test:storage`)
 - `web/` Next.js app (from the `with-supabase` example)
-- `api/` FastAPI service (week 2)
+- `api/` FastAPI service: ingestion + cited answers (`api/README.md`); eval in `api/eval/`
 - `docs/decisions.md` design decisions and why
 
 ## Security rules
