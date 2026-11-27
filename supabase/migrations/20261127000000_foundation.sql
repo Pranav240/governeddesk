@@ -145,8 +145,19 @@ alter table public.memberships     enable row level security;
 alter table public.documents       enable row level security;
 alter table public.document_chunks enable row level security;
 
+-- Explicit grants: do not rely on platform default privileges.
+-- Grants decide which commands a role may run at all; RLS policies then decide which rows.
 revoke all on public.companies, public.memberships,
-              public.documents, public.document_chunks from anon;
+              public.documents, public.document_chunks from anon, authenticated;
+
+grant select, update                 on public.companies       to authenticated;
+grant select                         on public.memberships     to authenticated;
+grant select, insert, update, delete on public.documents       to authenticated;
+grant select                         on public.document_chunks to authenticated;
+
+-- Backend jobs and test setup/cleanup (secret key). Bypasses RLS but still needs grants.
+grant all on public.companies, public.memberships,
+             public.documents, public.document_chunks to service_role;
 
 -- companies: members read; admins rename. Create only via create_company().
 create policy companies_select on public.companies
