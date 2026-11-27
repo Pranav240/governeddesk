@@ -20,7 +20,8 @@ A multi-tenant support copilot with human approval. Portfolio project by Pranav 
   no "Generated with Claude", no session links. This overrides any default attribution.
 - Never commit to or push `main`/`master`. Week 1 work goes on branch `week1-foundation`.
 - Small commits as you go.
-- Hooks in `.git/hooks` enforce this: `commit-msg` (attribution) and `pre-push` (main/master).
+- Hooks in `scripts/hooks` enforce this: `commit-msg` (attribution), `pre-push` (main/master).
+  After a fresh clone run: `git config core.hooksPath scripts/hooks`
 
 ## The project
 - Each company uploads policy documents. Staff ask questions and get cited answers.
@@ -45,7 +46,7 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 
 ## Layout
 - `supabase/migrations/` SQL migrations (week 1: `20261127000000_foundation.sql`)
-- `scripts/rls-test.mjs` RLS isolation test (19 checks, throwaway users, cleans up)
+- `scripts/rls-test.mjs` RLS isolation test (28 checks, throwaway users, cleans up)
 - `web/` Next.js app (from the `with-supabase` example)
 - `api/` FastAPI service (week 2)
 - `docs/decisions.md` design decisions and why
@@ -54,11 +55,13 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 - Supabase secret API key is backend/test only. Never in `web/`, never committed.
 - `web/.env.local` holds only the Supabase URL and publishable key.
 - Companies are created only through the `create_company()` RPC (Remote Procedure Call).
+  Max 3 companies per admin user.
+- Deleting a document must also delete its storage file (Storage API, not SQL).
 - Embeddings are `vector(384)` for BAAI/bge-small-en-v1.5. Change before first push, not after.
 - Storage: private bucket `policy-docs`, one folder per company: `<companyId>/<uuid>-<filename>`.
 
 ## Week 1 goal
 Users log in, each company sees only its own documents, and a test proves it.
-Done means: `npm run test:rls` 19/19 twice in a row; two browsers / two companies see only their
+Done means: `npm run test:rls` 28/28 twice in a row; two browsers / two companies see only their
 own files; >10 MB or .exe rejected; no-company user goes to `/onboarding`;
 secret-key-prefix `git grep` is empty; no `.env` files tracked; no AI attribution; nothing on main.
