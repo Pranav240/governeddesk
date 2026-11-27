@@ -28,7 +28,8 @@ Short notes on why things are the way they are. Newest at the bottom.
     that user and RLS decides what they see.
 - **Where the secret key is used:** test setup/cleanup, and (week 2) writing chunks, because users
   cannot write `document_chunks` directly.
-- **Checks:** `git grep -n "sb_secret"` is empty; `.env*` files are git-ignored (except `*.example`).
+- **Checks:** a `git grep` for the secret-key prefix finds nothing; `.env*` files are git-ignored
+  (except `*.example`).
 
 ## 3. Companies are created only through `create_company()`
 
