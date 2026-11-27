@@ -5,16 +5,16 @@
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 
-const URL = process.env.SUPABASE_URL;
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const PUB = process.env.SUPABASE_PUBLISHABLE_KEY;
 const SECRET = process.env.SUPABASE_SECRET_KEY; // setup and cleanup only
-if (!URL || !PUB || !SECRET) {
+if (!SUPABASE_URL || !PUB || !SECRET) {
   console.error('Missing env vars. Copy .env.test.example to .env.test and fill it in.');
   process.exit(2);
 }
 
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
-const admin = createClient(URL, SECRET, opts);
+const admin = createClient(SUPABASE_URL, SECRET, opts);
 const BUCKET = 'policy-docs';
 const run = Date.now();
 const created = { users: [], companies: [], files: [] };
@@ -35,7 +35,7 @@ async function makeUser(tag) {
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error) throw new Error(`createUser ${tag}: ${error.message}`);
   created.users.push(data.user.id);
-  const client = createClient(URL, PUB, opts);
+  const client = createClient(SUPABASE_URL, PUB, opts);
   const { error: e2 } = await client.auth.signInWithPassword({ email, password });
   if (e2) throw new Error(`signIn ${tag}: ${e2.message}`);
   return { id: data.user.id, client };
@@ -117,7 +117,7 @@ try {
   }
 
   // ---- signed out ----
-  const anon = createClient(URL, PUB, opts);
+  const anon = createClient(SUPABASE_URL, PUB, opts);
   const r18 = await anon.from('documents').select('id');
   check('18 Signed-out user reads no documents', (r18.data?.length ?? 0) === 0);
   check('19 Signed-out user cannot create a company',
