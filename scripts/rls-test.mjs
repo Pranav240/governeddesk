@@ -1,6 +1,6 @@
 // GovernedDesk: Row Level Security test against your real Supabase project.
 // Run from the repo root:  npm run test:rls
-// Creates 3 throwaway users and 2 companies, checks isolation, then deletes everything.
+// Creates 3 throwaway users and up to 5 companies, runs 28 checks, then deletes everything.
 
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -122,6 +122,53 @@ try {
   check('18 Signed-out user reads no documents', (r18.data?.length ?? 0) === 0);
   check('19 Signed-out user cannot create a company',
     !!(await anon.rpc('create_company', { company_name: 'anon co' })).error);
+
+  // ---- chunks: own company yes, other company no ----
+  if (docA) {
+    const ch = await admin.from('document_chunks')
+      .insert({ company_id: coA, document_id: docA.id, chunk_index: 0, content: 'Refunds within 30 days.' });
+    if (ch.error) throw new Error(`backend chunk insert: ${ch.error.message}`);
+    const r20 = await a.client.from('document_chunks').select('id').eq('company_id', coA);
+    check('20 A can read own company chunks', r20.data?.length === 1, JSON.stringify(r20.data ?? r20.error));
+    check('21 B cannot read A chunks',
+      none(await b.client.from('document_chunks').select('id').eq('company_id', coA)));
+  }
+
+  // ---- other company: no rename, edit or delete ----
+  const nameA = `Acme ${run}`;
+  const nameNow = async () => (await admin.from('companies').select('name').eq('id', coA).single()).data?.name;
+  const fileStillThere = async () => !(await a.client.storage.from(BUCKET).download(pathA)).error;
+
+  const r22 = await b.client.from('companies').update({ name: 'Hacked by B' }).eq('id', coA).select();
+  check('22 B cannot rename company A', (r22.data?.length ?? 0) === 0 && (await nameNow()) === nameA);
+
+  if (docA) {
+    const r23 = await b.client.from('documents').update({ title: 'Hacked' }).eq('id', docA.id).select();
+    check('23 B cannot edit A documents', (r23.data?.length ?? 0) === 0);
+    const r24 = await b.client.from('documents').delete().eq('id', docA.id).select();
+    const still24 = await a.client.from('documents').select('id').eq('id', docA.id);
+    check('24 B cannot delete A documents', (r24.data?.length ?? 0) === 0 && still24.data?.length === 1);
+  }
+
+  const r25 = await b.client.storage.from(BUCKET).remove([pathA]);
+  check('25 B cannot delete A file', (r25.data?.length ?? 0) === 0 && (await fileStillThere()));
+
+  // ---- agent role limits ----
+  const r26 = await c.client.from('companies').update({ name: 'Renamed by agent' }).eq('id', coA).select();
+  check('26 Agent C cannot rename company A', (r26.data?.length ?? 0) === 0 && (await nameNow()) === nameA);
+
+  const r27 = await c.client.storage.from(BUCKET).remove([pathA]);
+  check('27 Agent C cannot delete A file', (r27.data?.length ?? 0) === 0 && (await fileStillThere()));
+
+  // ---- company limit: max 3 as admin (A already has 1) ----
+  for (const n of [2, 3]) {
+    const r = await a.client.rpc('create_company', { company_name: `Acme ${n} ${run}` });
+    if (r.error) throw new Error(`create_company A #${n}: ${r.error.message}`);
+    created.companies.push(r.data);
+  }
+  const r28 = await a.client.rpc('create_company', { company_name: `Acme 4 ${run}` });
+  if (!r28.error && r28.data) created.companies.push(r28.data);
+  check('28 A cannot create a 4th company', !!r28.error);
 } catch (err) {
   failed++;
   console.error('SETUP ERROR:', err.message);
