@@ -111,15 +111,25 @@ grant execute on function private.has_role(uuid, public.member_role[]) to authen
 grant execute on function private.path_company(text) to authenticated;
 
 -- The only way to create a company: makes it and adds the caller as admin, in one step.
+-- Each user may be admin of at most 3 companies (stops spam sign-ups filling the free tier).
 create or replace function public.create_company(company_name text)
 returns uuid
 language plpgsql security definer set search_path = ''
 as $$
 declare
   new_id uuid;
+  max_companies constant int := 3;
 begin
   if (select auth.uid()) is null then
     raise exception 'not signed in';
+  end if;
+
+  -- Lock per user so two parallel calls cannot both pass the count check.
+  perform pg_advisory_xact_lock(hashtextextended((select auth.uid())::text, 0));
+
+  if (select count(*) from public.memberships m
+      where m.user_id = (select auth.uid()) and m.role = 'admin') >= max_companies then
+    raise exception 'company limit reached (max %)', max_companies;
   end if;
 
   insert into public.companies (name) values (company_name)
