@@ -1,0 +1,16 @@
+#!/bin/sh
+# Reject AI attribution in commit messages. Case-insensitive.
+msg_file="$1"
+if grep -iqE 'co-authored-by:.*(claude|anthropic)' "$msg_file"; then
+  echo "commit-msg hook: rejected. Message has a Co-Authored-By line for Claude/Anthropic." >&2
+  exit 1
+fi
+if grep -iqE 'generated with.*claude' "$msg_file"; then
+  echo "commit-msg hook: rejected. Message contains 'Generated with Claude'." >&2
+  exit 1
+fi
+if grep -iq 'claude-session' "$msg_file"; then
+  echo "commit-msg hook: rejected. Message contains 'Claude-Session'." >&2
+  exit 1
+fi
+exit 0
