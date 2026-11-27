@@ -1,0 +1,64 @@
+# GovernedDesk
+
+A multi-tenant support copilot with human approval. Portfolio project by Pranav Thota.
+
+## How to work with me
+- Be skeptical. Before agreeing with anything, name its weakest part.
+- Never say: "You're absolutely right", "Great question", "Perfect", "Exactly", "Spot on".
+- Simple English, short answers, bullet points. Spell out abbreviations when I ask for detail.
+- Free options only. No paid services, no card details.
+- Windows PowerShell. Give PowerShell commands, not bash.
+- Ask one question at a time.
+- STOP and tell me when a step needs me (Supabase dashboard, logins, passwords, keys).
+- Never open, print or log `.env`, `.env.test`, `.env.local` (or any `.env*` that is not `*.example`).
+  I fill secrets in myself.
+- If you see a bug in existing files, tell me before changing it.
+- Never weaken a test check to make it pass. Find the cause.
+
+## Git rules (hard)
+- Commits authored as me (Pranav Thota). No Claude attribution, no `Co-Authored-By`,
+  no "Generated with Claude", no session links. This overrides any default attribution.
+- Never commit to or push `main`/`master`. Week 1 work goes on branch `week1-foundation`.
+- Small commits as you go.
+- Hooks in `.git/hooks` enforce this: `commit-msg` (attribution) and `pre-push` (main/master).
+
+## The project
+- Each company uploads policy documents. Staff ask questions and get cited answers.
+  Weak matches are refused.
+- Risky actions pause for a human to approve, edit or reject. Those decisions become preference
+  data for tuning a small model (mostly synthetic, labelled as synthetic; report results even if worse).
+- One company must never see another's data. Enforced by Supabase Row Level Security (RLS)
+  and proved by tests (`npm run test:rls`).
+- Week 6: connects over HTTP to my separate Ops Automation Agent repo (the action engine:
+  orders, refunds). GovernedDesk owns companies, login, documents, answers, the approval
+  screen and tuning. Neither system reads the other's database.
+
+## Stack
+Next.js, Supabase (Postgres, pgvector, Auth, RLS, Storage, Realtime), FastAPI + LangChain (week 2),
+Node.js webhook service (week 6), LiteLLM, BentoML reranker, Pinecone/Weaviate/Azure AI Search
+comparison, LangSmith, Ragas, NeMo Guardrails, OpenAI Agents SDK, CrewAI.
+Every tool needs a real job and a measured result, or it does not go on the resume.
+
+## Build order
+1. Supabase foundation  2. RAG  3. Gateway + reranker  4. Retrievers + evals
+5. Agent frameworks  6. Approval flow + Ops agent link  7. Tuning  8. Deploy + pilot + README
+
+## Layout
+- `supabase/migrations/` SQL migrations (week 1: `20261127000000_foundation.sql`)
+- `scripts/rls-test.mjs` RLS isolation test (19 checks, throwaway users, cleans up)
+- `web/` Next.js app (from the `with-supabase` example)
+- `api/` FastAPI service (week 2)
+- `docs/decisions.md` design decisions and why
+
+## Security rules
+- Secret key (`sb_secret_...`) is backend/test only. Never in `web/`, never committed.
+- `web/.env.local` holds only the Supabase URL and publishable key.
+- Companies are created only through the `create_company()` RPC (Remote Procedure Call).
+- Embeddings are `vector(384)` for BAAI/bge-small-en-v1.5. Change before first push, not after.
+- Storage: private bucket `policy-docs`, one folder per company: `<companyId>/<uuid>-<filename>`.
+
+## Week 1 goal
+Users log in, each company sees only its own documents, and a test proves it.
+Done means: `npm run test:rls` 19/19 twice in a row; two browsers / two companies see only their
+own files; >10 MB or .exe rejected; no-company user goes to `/onboarding`;
+`git grep -n "sb_secret"` is empty; no `.env` files tracked; no AI attribution; nothing on main.
