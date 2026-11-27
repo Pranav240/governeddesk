@@ -1,0 +1,25 @@
+{
+  "name": "governeddesk",
+  "version": "1.0.0",
+  "description": "Multi-tenant support copilot with human approval",
+  "scripts": {
+    "test:rls": "node --env-file=.env.test scripts/rls-test.mjs",
+    "prepare": "git config core.hooksPath scripts/hooks"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pranav240/governeddesk.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Pranav240/governeddesk/issues"
+  },
+  "homepage": "https://github.com/Pranav240/governeddesk#readme",
+  "private": true,
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "supabase": "^3.4.0"
+  }
+}
