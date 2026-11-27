@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from .answer import answer_question
 from .config import get_settings
 from .ingest import ingest_document
-from .supa import first_row, user_client, user_id_from_token
+from .supa import AuthUnavailable, first_row, user_client, user_id_from_token
 
 app = FastAPI(title="GovernedDesk API")
 app.add_middleware(
@@ -28,7 +28,10 @@ def current_user(authorization: str = Header(default="")) -> Caller:
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token:
         raise HTTPException(401, "Missing login token.")
-    user_id = user_id_from_token(token)
+    try:
+        user_id = user_id_from_token(token)
+    except AuthUnavailable as e:
+        raise HTTPException(503, "Cannot reach Supabase Auth. Check SUPABASE_URL in api/.env.") from e
     if not user_id:
         raise HTTPException(401, "Login token is invalid or expired.")
     return Caller(user_id=user_id, token=token)

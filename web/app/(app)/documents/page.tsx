@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getMyCompany } from "@/lib/company";
 import { UploadDocumentForm } from "@/components/upload-document-form";
 import { DeleteDocumentButton } from "@/components/delete-document-button";
+import { ProcessDocumentButton } from "@/components/process-document-button";
 
 type Doc = {
   id: string;
@@ -57,9 +58,14 @@ async function Documents() {
                   {d.status} · {new Date(d.created_at).toLocaleString()}
                 </p>
               </div>
-              {canDelete && (
-                <DeleteDocumentButton id={d.id} title={d.title} storagePath={d.storage_path} />
-              )}
+              <div className="flex items-start gap-2">
+                {canUpload && d.status !== "ready" && d.status !== "processing" && (
+                  <ProcessDocumentButton id={d.id} label={d.status === "failed" ? "Retry" : "Process"} />
+                )}
+                {canDelete && (
+                  <DeleteDocumentButton id={d.id} title={d.title} storagePath={d.storage_path} />
+                )}
+              </div>
             </li>
           ))}
         </ul>

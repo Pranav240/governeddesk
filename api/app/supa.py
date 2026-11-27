@@ -7,6 +7,7 @@
 """
 
 from supabase import Client, ClientOptions, create_client
+from supabase_auth.errors import AuthApiError
 
 from .config import get_settings
 
@@ -25,14 +26,20 @@ def user_client(token: str) -> Client:
     return client
 
 
+class AuthUnavailable(Exception):
+    """Supabase Auth could not be reached (network or config problem), as opposed to a bad token."""
+
+
 def user_id_from_token(token: str) -> str | None:
     """Ask Supabase Auth who owns this token. None if invalid or expired."""
     s = get_settings()
     client = create_client(s.supabase_url, s.publishable_key, options=ClientOptions(**_OPTS))
     try:
         res = client.auth.get_user(token)
-    except Exception:
-        return None
+    except AuthApiError:
+        return None  # Supabase answered: token rejected
+    except Exception as e:
+        raise AuthUnavailable(str(e)) from e
     return res.user.id if res and res.user else None
 
 

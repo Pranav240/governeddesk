@@ -1,6 +1,6 @@
 # Week 2 eval: cited answers (SYNTHETIC data)
 
-Run 2026-11-27T17:29:59, model `claude-haiku-5-5`, top_k 5.
+Run 2026-11-27T17:33:59, model `claude-haiku-5-5`, top_k 5.
 20 questions asked as company A: 14 answerable, 4 not in any document, 2 only answerable from company B's document.
 Graded by key facts in the answer (string match). Small synthetic set: treat numbers as a smoke test, not a benchmark.
 
@@ -26,8 +26,8 @@ Known limits of this run:
 | model_calls | 15 |
 | total_cost_usd | 0.0029 |
 | avg_cost_per_model_call_usd | 0.000191 |
-| latency_ms_median | 1450 |
-| latency_ms_max | 2474 |
+| latency_ms_median | 1410 |
+| latency_ms_max | 2981 |
 
 ## Threshold
 
@@ -40,17 +40,17 @@ Known limits of this run:
 - bad_token_401: PASS
 - b_cannot_ingest_a_doc_404: PASS
 
-Ingestion: {'refund-policy.md': 1, 'shipping-policy.md': 1, 'support-escalation.md': 1, 'warranty-and-repairs.md': 1, 'bike-services.md': 1} in 6.4 s.
+Ingestion: {'refund-policy.md': 1, 'shipping-policy.md': 1, 'support-escalation.md': 1, 'warranty-and-repairs.md': 1, 'bike-services.md': 1} in 9.2 s.
 
 ## Per question
 
 | id | answerable | top sim | refused (reason) | correct | cites expected doc | cost $ |
 |---|---|---|---|---|---|---|
 | a01 | True | 0.781 | False (-) | True | True | 0.000189 |
-| a02 | True | 0.735 | False (-) | True | True | 0.00022 |
+| a02 | True | 0.735 | False (-) | True | True | 0.000218 |
 | a03 | True | 0.728 | False (-) | True | True | 0.000193 |
 | a04 | True | 0.741 | False (-) | True | True | 0.000193 |
-| a05 | True | 0.743 | False (-) | True | True | 0.000195 |
+| a05 | True | 0.743 | False (-) | True | True | 0.000194 |
 | a06 | True | 0.734 | False (-) | True | True | 0.000187 |
 | a07 | True | 0.718 | False (-) | True | True | 0.000189 |
 | a08 | True | 0.628 | False (-) | True | True | 0.000187 |

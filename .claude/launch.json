@@ -4,8 +4,31 @@
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "web"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "web"
+      ],
       "port": 3000
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "api",
+        "--env-file",
+        "api/.env",
+        "uvicorn",
+        "app.main:app",
+        "--app-dir",
+        "api",
+        "--port",
+        "8000"
+      ],
+      "port": 8000
     }
   ]
 }

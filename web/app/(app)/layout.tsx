@@ -15,6 +15,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Link href="/documents" className="hover:underline">
               Documents
             </Link>
+            <Link href="/ask" className="hover:underline">
+              Ask
+            </Link>
           </div>
           <div className="flex items-center gap-4">
             <Suspense>

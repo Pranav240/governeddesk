@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
+import { apiPost } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,11 +54,15 @@ export function UploadDocumentForm({ companyId }: { companyId: string }) {
       return setError(`Upload rejected: ${up.error.message}`);
     }
 
-    const ins = await supabase.from("documents").insert({
-      company_id: companyId,
-      title: file.name.slice(0, 200),
-      storage_path: path,
-    });
+    const ins = await supabase
+      .from("documents")
+      .insert({
+        company_id: companyId,
+        title: file.name.slice(0, 200),
+        storage_path: path,
+      })
+      .select("id")
+      .single();
     if (ins.error) {
       // Do not leave a file with no document row pointing at it.
       const rm = await supabase.storage.from(BUCKET).remove([path]);
@@ -69,8 +74,20 @@ export function UploadDocumentForm({ companyId }: { companyId: string }) {
     }
 
     if (fileRef.current) fileRef.current.value = "";
+    router.refresh();
+
+    // Make it searchable straight away. If the API is down, the Process button can retry later.
+    setNotice(`Uploaded ${file.name}. Processing...`);
+    try {
+      const r = await apiPost<{ chunks: number }>(`/ingest/${ins.data.id}`);
+      setNotice(`Uploaded and processed ${file.name} (${r.chunks} chunks).`);
+    } catch (e) {
+      setError(
+        `Uploaded ${file.name}, but processing failed: ${e instanceof Error ? e.message : "unknown error"}`,
+      );
+      setNotice(null);
+    }
     setBusy(false);
-    setNotice(`Uploaded ${file.name}.`);
     router.refresh();
   };
 
