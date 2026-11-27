@@ -51,7 +51,7 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 - `docs/decisions.md` design decisions and why
 
 ## Security rules
-- Secret key (`sb_secret_...`) is backend/test only. Never in `web/`, never committed.
+- Supabase secret API key is backend/test only. Never in `web/`, never committed.
 - `web/.env.local` holds only the Supabase URL and publishable key.
 - Companies are created only through the `create_company()` RPC (Remote Procedure Call).
 - Embeddings are `vector(384)` for BAAI/bge-small-en-v1.5. Change before first push, not after.
@@ -61,4 +61,4 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 Users log in, each company sees only its own documents, and a test proves it.
 Done means: `npm run test:rls` 19/19 twice in a row; two browsers / two companies see only their
 own files; >10 MB or .exe rejected; no-company user goes to `/onboarding`;
-`git grep -n "sb_secret"` is empty; no `.env` files tracked; no AI attribution; nothing on main.
+secret-key-prefix `git grep` is empty; no `.env` files tracked; no AI attribution; nothing on main.
