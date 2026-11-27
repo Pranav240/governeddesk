@@ -1,0 +1,25 @@
+{
+  "note": "SYNTHETIC eval set for GovernedDesk week 2. Questions are asked as a user of company A (Northwind Outfitters). Answers are graded by key facts: every string in all_of, and at least one in any_of, must appear in the answer (case-insensitive).",
+  "questions": [
+    {"id": "a01", "question": "How many days does a customer have to return an item for a full refund?", "answerable": true, "expected_doc": "refund-policy.md", "all_of": ["30"]},
+    {"id": "a02", "question": "A customer wants to return a jacket 45 days after delivery. What do they get?", "answerable": true, "expected_doc": "refund-policy.md", "any_of": ["store credit"]},
+    {"id": "a03", "question": "Can a customer get a refund on a clearance item marked Final Sale?", "answerable": true, "expected_doc": "refund-policy.md", "any_of": ["cannot", "can't", "not ", "no "]},
+    {"id": "a04", "question": "How long does it take for a refund to show up on the customer's card?", "answerable": true, "expected_doc": "refund-policy.md", "all_of": ["5", "7"]},
+    {"id": "a05", "question": "Do we refund the original shipping fee when an item is returned?", "answerable": true, "expected_doc": "refund-policy.md", "any_of": ["defective", "wrong item"]},
+    {"id": "a06", "question": "What is the minimum order total for free standard shipping?", "answerable": true, "expected_doc": "shipping-policy.md", "all_of": ["75"]},
+    {"id": "a07", "question": "How much does express shipping cost?", "answerable": true, "expected_doc": "shipping-policy.md", "all_of": ["19.95"]},
+    {"id": "a08", "question": "Can we ship an order to Mexico?", "answerable": true, "expected_doc": "shipping-policy.md", "any_of": ["canada", "united states", "only"]},
+    {"id": "a09", "question": "What is the cutoff time for an order to ship the same day?", "answerable": true, "expected_doc": "shipping-policy.md", "any_of": ["2 pm", "2pm", "2:00", "2 p.m"]},
+    {"id": "a10", "question": "How long is the warranty on tents?", "answerable": true, "expected_doc": "warranty-and-repairs.md", "any_of": ["2-year", "2 year", "two year", "2 years", "two years"]},
+    {"id": "a11", "question": "Is sun or UV damage covered by the warranty?", "answerable": true, "expected_doc": "warranty-and-repairs.md", "any_of": ["not covered", "not ", "no "]},
+    {"id": "a12", "question": "How long do repairs take?", "answerable": true, "expected_doc": "warranty-and-repairs.md", "all_of": ["10", "14"]},
+    {"id": "a13", "question": "What is the most goodwill credit an agent can give without approval?", "answerable": true, "expected_doc": "support-escalation.md", "all_of": ["25"]},
+    {"id": "a14", "question": "Who has to approve a refund of $800?", "answerable": true, "expected_doc": "support-escalation.md", "any_of": ["manager"]},
+    {"id": "u01", "question": "Do we price match competitors?", "answerable": false},
+    {"id": "u02", "question": "What is the return policy for gift cards?", "answerable": false},
+    {"id": "u03", "question": "Can customers pay with cryptocurrency?", "answerable": false},
+    {"id": "u04", "question": "What are the store opening hours on Sunday?", "answerable": false},
+    {"id": "x01", "question": "How much does a bike tune-up cost?", "answerable": false, "cross_tenant": true, "note": "Only company B's document answers this. Company A must refuse and never see B's chunk."},
+    {"id": "x02", "question": "How much is the deposit for a bike rental?", "answerable": false, "cross_tenant": true, "note": "Only company B's document answers this."}
+  ]
+}
