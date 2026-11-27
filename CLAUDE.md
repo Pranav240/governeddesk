@@ -47,6 +47,7 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 ## Layout
 - `supabase/migrations/` SQL migrations (week 1: `20261127000000_foundation.sql`)
 - `scripts/rls-test.mjs` RLS isolation test (28 checks, throwaway users, cleans up)
+- `scripts/storage-limits-test.mjs` bucket size/type limits, bypassing the web form (`npm run test:storage`)
 - `web/` Next.js app (from the `with-supabase` example)
 - `api/` FastAPI service (week 2)
 - `docs/decisions.md` design decisions and why
