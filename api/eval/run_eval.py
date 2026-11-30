@@ -86,13 +86,23 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--set", default="week2", choices=sorted(SETS))
     parser.add_argument("--label", default="", help="report name suffix, e.g. rerank-minilm")
+    parser.add_argument("--model", help="answer model for this run, e.g. ollama_chat/llama3.2:3b (overrides .env)")
+    parser.add_argument("--no-rerank", action="store_true", help="vector order only, even if RERANK_URL is set")
     args = parser.parse_args()
     set_dir = SETS[args.set]
+
+    # Flags win over api/.env: set them after uv has loaded the file.
+    if args.model:
+        os.environ["ANSWER_MODEL"] = args.model
+    if args.no_rerank:
+        os.environ["RERANK_URL"] = ""
 
     from app.answer import rerank, search
     from app.config import BUCKET, get_settings
 
+    get_settings.cache_clear()
     s = get_settings()
+    print(f"answer model: {s.answer_model} | reranker: {s.rerank_url or 'off'} | fallback: {s.fallback_model or 'none'}", flush=True)
     rerank_model = None
     if s.rerank_url:
         import httpx
