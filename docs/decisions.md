@@ -98,3 +98,35 @@ Short notes on why things are the way they are. Newest at the bottom.
   the user's companies. The eval checks that company B's chunks never reach company A (0 leaks).
 - **Weakest part:** 0.60 was set and measured on the same 20 synthetic questions, on a tiny corpus
   (one chunk per document). Week 4 re-measures on a larger corpus with held-out questions.
+
+## 9. Reranker: a local cross-encoder served by BentoML
+
+- **Decision:** `/ask` takes the 20 nearest chunks from vector search, sends their text to a
+  separate BentoML service running `Xenova/ms-marco-MiniLM-L-6-v2`, and gives Claude the 5 best.
+  Optional: off unless `RERANK_URL` is set.
+- **Why:** on the week 3 test split (13 look-alike policies, held out from tuning), vector search put
+  the right document first for 23 of 28 answerable questions. The reranker made it 28 of 28,
+  and answer accuracy went from 22/28 to 24/28 (`docs/eval-week3*.md`).
+- **Why a separate service:** keeps the API light, can be scaled or swapped alone, and its latency
+  is measured on its own. It only gets chunk text after RLS filtering; no tokens or company IDs.
+- **If it is down:** the API falls back to vector order and the vector gate, and says so in the
+  response (`retrieval: vector_fallback`) instead of failing.
+- **Not tried:** `BAAI/bge-reranker-base` (1 GB, much slower on CPU). MiniLM already reached 28/28
+  hit@1 here, so a bigger model could not show a gain on this set. Retry on the week 4 set.
+- **Weakest part:** adds about 1 second per question on this laptop's CPU (20 chunks). And the gain
+  is on 28 questions written by the same author as the documents.
+
+## 10. Gate 1 (score threshold) is the main source of wrong refusals
+
+- **Finding (week 3):** with either signal, the threshold chosen on the dev questions was too strict
+  for the test questions. All 4 remaining wrong refusals had the right document ranked first, but
+  its score was below the cut. Scores overlap: unanswerable questions reached +1.03 (reranker) /
+  0.72 (vector), while real ones went as low as -5.77 / 0.58.
+- **Meanwhile gate 2 (the model) refused every unanswerable question that got past gate 1,**
+  in every run so far (0 answers to unanswerable questions).
+- **Decision for now:** keep the dev-chosen thresholds (vector 0.60, reranker -3.0). Do not
+  re-tune on the test split: those results have now been seen, so tuning on them would make the
+  test score meaningless.
+- **Next (week 4):** write a fresh held-out set, then test a lower "clearly off-topic" floor for
+  gate 1 that leaves the close calls to the model. The cost of extra model calls is small
+  (about $0.0002 each); the risk is relying more on the model gate, which must be re-measured.

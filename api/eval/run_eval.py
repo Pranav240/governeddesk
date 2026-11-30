@@ -29,6 +29,7 @@ HERE = pathlib.Path(__file__).parent
 REPO = HERE.parent.parent
 SETS = {"week2": HERE, "week3": HERE / "week3"}
 THRESHOLD_MARGIN = 0.03
+RERANK_MARGIN = 1.0  # reranker scores are logits (roughly -11..+10), so the margin is in those units
 CANDIDATES = 20  # chunks ranked in phase 1; a reranker can only help if the right chunk is in here
 OPTS = ClientOptions(auto_refresh_token=False, persist_session=False)
 
@@ -84,13 +85,19 @@ def expected_rank(q, titles):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--set", default="week2", choices=sorted(SETS))
+    parser.add_argument("--label", default="", help="report name suffix, e.g. rerank-minilm")
     args = parser.parse_args()
     set_dir = SETS[args.set]
 
-    from app.answer import search
+    from app.answer import rerank, search
     from app.config import BUCKET, get_settings
 
     s = get_settings()
+    rerank_model = None
+    if s.rerank_url:
+        import httpx
+
+        rerank_model = httpx.post(f"{s.rerank_url.rstrip('/')}/info", json={}, timeout=10).json()["model"]
     admin = create_client(s.supabase_url, s.secret_key, OPTS)
     qfile = json.loads((set_dir / "questions.json").read_text(encoding="utf-8"))
     questions = qfile["questions"]
@@ -99,7 +106,8 @@ def main():
     created = {"users": [], "companies": [], "files": []}
     run = int(time.time())
     report = {
-        "set": args.set, "run": run, "model": s.answer_model, "top_k": s.top_k,
+        "set": args.set, "label": args.label, "run": run, "model": s.answer_model, "top_k": s.top_k,
+        "rerank_model": rerank_model,
         "note": qfile.get("note", ""), "checks": {}, "questions": [],
     }
 
@@ -144,18 +152,35 @@ def main():
         for q in questions:
             rows = search(a["token"], co_a, q["question"], CANDIDATES)
             titles = [(r.get("metadata") or {}).get("title") for r in rows]
-            rank = expected_rank(q, titles)
-            retrieval[q["id"]] = {
+            entry = {
                 "top_similarity": rows[0]["similarity"] if rows else None,
-                "expected_rank": rank,
+                "expected_rank": expected_rank(q, titles),
                 "top_titles": titles[:3],
                 "leaked_other_company": any(r["document_id"] in docs_b for r in rows),
             }
+            if rerank_model:
+                t1 = time.perf_counter()
+                ranked = rerank(q["question"], rows)
+                assert ranked is not None, "reranker failed during eval"
+                rtitles = [(r.get("metadata") or {}).get("title") for r in ranked]
+                entry |= {
+                    "rerank_rank": expected_rank(q, rtitles),
+                    "top_rerank_score": ranked[0]["rerank_score"],
+                    "rerank_top_titles": rtitles[:3],
+                    "rerank_ms": round((time.perf_counter() - t1) * 1000),
+                }
+            retrieval[q["id"]] = entry
         dev = [q for q in questions if q["split"] in ("dev", "all")]
-        dev_answerable_tops = [retrieval[q["id"]]["top_similarity"] for q in dev if q["answerable"]]
-        dev_unanswerable_tops = [retrieval[q["id"]]["top_similarity"] for q in dev if not q["answerable"]]
-        threshold = round(min(dev_answerable_tops) - THRESHOLD_MARGIN, 4)
+        signal, margin, env = (
+            ("top_rerank_score", RERANK_MARGIN, "RERANK_REFUSE_BELOW") if rerank_model
+            else ("top_similarity", THRESHOLD_MARGIN, "REFUSE_BELOW")
+        )
+        dev_answerable_tops = [retrieval[q["id"]][signal] for q in dev if q["answerable"]]
+        dev_unanswerable_tops = [retrieval[q["id"]][signal] for q in dev if not q["answerable"]]
+        threshold = round(min(dev_answerable_tops) - margin, 4)
         report["threshold"] = {
+            "signal": signal,
+            "margin": margin,
             "chosen_on": "dev" if any(q["split"] == "dev" for q in questions) else "all",
             "refuse_below": threshold,
             "min_answerable_top": round(min(dev_answerable_tops), 4),
@@ -163,7 +188,7 @@ def main():
         }
 
         # ---- phase 2: full answers through /ask with the chosen threshold ----
-        os.environ["REFUSE_BELOW"] = str(threshold)
+        os.environ[env] = str(threshold)
         get_settings.cache_clear()
         for q in questions:
             res = api.post("/ask", json={"company_id": co_a, "question": q["question"]}, headers=auth(a))
@@ -176,6 +201,7 @@ def main():
                 "question": q["question"], "answerable": q["answerable"],
                 "cross_tenant": q.get("cross_tenant", False),
                 **retrieval[q["id"]], "leaked_in_answer": leaked,
+                "retrieval": r.get("retrieval"),
                 "refused": r["refused"], "reason": r["reason"], "answer": r["answer"],
                 "citations": r["citations"], **g,
                 "latency_ms": r["latency_ms"], "usage": r["usage"],
@@ -191,6 +217,10 @@ def main():
     write_report(report)
 
 
+def dash(v):
+    return "-" if v is None else v
+
+
 def ratio(n, d):
     return f"{n}/{d}"
 
@@ -202,12 +232,23 @@ def metrics(qs):
     ranks = [q["expected_rank"] for q in ans]
     costs = [q["usage"]["cost_usd"] for q in qs if q["usage"]]
     lat = [q["latency_ms"] for q in qs]
-    return {
+    m = {
         "questions": len(qs),
         "retrieval_hit_at_1": ratio(sum(r == 1 for r in ranks), len(ans)),
         "retrieval_hit_at_5": ratio(sum(r is not None and r <= 5 for r in ranks), len(ans)),
         f"retrieval_hit_at_{CANDIDATES}": ratio(sum(r is not None for r in ranks), len(ans)),
         "retrieval_mrr": round(statistics.mean(1 / r if r else 0 for r in ranks), 3) if ranks else None,
+    }
+    if any("rerank_rank" in q for q in qs):
+        rr = [q["rerank_rank"] for q in ans]
+        m |= {
+            "rerank_hit_at_1": ratio(sum(r == 1 for r in rr), len(ans)),
+            "rerank_hit_at_5": ratio(sum(r is not None and r <= 5 for r in rr), len(ans)),
+            "rerank_mrr": round(statistics.mean(1 / r if r else 0 for r in rr), 3) if rr else None,
+            "rerank_ms_median": round(statistics.median(q["rerank_ms"] for q in qs)),
+            "asks_not_reranked": sum(q["retrieval"] != "rerank" for q in qs),
+        }
+    return m | {
         "answer_accuracy": ratio(sum(q["correct"] for q in ans), len(ans)),
         "false_refusals": ratio(sum(q["refused"] for q in ans), len(ans)),
         "correct_refusals": ratio(sum(q["correct"] for q in unans), len(unans)),
@@ -230,14 +271,18 @@ def write_report(report):
 
     out_dir = HERE / "results"
     out_dir.mkdir(exist_ok=True)
-    (out_dir / f"{report['set']}-{report['run']}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    name = report["set"] + (f"-{report['label']}" if report["label"] else "")
+    (out_dir / f"{name}-{report['run']}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     names = list(by_split)
+    has_rr = report["rerank_model"] is not None
     lines = [
-        f"# Eval `{report['set']}`: cited answers (SYNTHETIC data)",
+        f"# Eval `{name}`: cited answers (SYNTHETIC data)",
         "",
         f"Run {dt.datetime.fromtimestamp(report['run']).isoformat(timespec='seconds')}, model `{report['model']}`, "
         f"top_k {report['top_k']} sent to the model, {CANDIDATES} chunks ranked for retrieval metrics.",
+        f"Reranker: `{report['rerank_model']}` reorders the {CANDIDATES} vector candidates before the top "
+        f"{report['top_k']} go to the model; gate 1 uses its score." if has_rr else "Reranker: off (vector order).",
         f"Company A has {report['ingest']['company_a_chunks']} chunks. {report['note']}",
         "",
         "Retrieval metrics are per document: rank of the first chunk from the expected document.",
@@ -252,9 +297,9 @@ def write_report(report):
         "",
         "## Threshold",
         "",
-        f"- Chosen on: {report['threshold']['chosen_on']} questions only",
-        f"- refuse_below = {report['threshold']['refuse_below']} (lowest answerable top similarity "
-        f"{report['threshold']['min_answerable_top']} minus {THRESHOLD_MARGIN})",
+        f"- Signal: {report['threshold']['signal']}. Chosen on: {report['threshold']['chosen_on']} questions only",
+        f"- refuse_below = {report['threshold']['refuse_below']} (lowest answerable top score "
+        f"{report['threshold']['min_answerable_top']} minus {report['threshold']['margin']})",
         f"- highest unanswerable top similarity in that split: {report['threshold']['max_unanswerable_top']}",
         "",
         "## API checks",
@@ -265,16 +310,18 @@ def write_report(report):
         "",
         "## Per question",
         "",
-        "| id | split | kind | answerable | top sim | expected rank | refused (reason) | correct | cites expected doc |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| id | split | kind | answerable | top sim | vector rank | rerank score | rerank rank | refused (reason) | correct | cites expected doc |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
         *[
             f"| {q['id']} | {q['split']} | {q['kind'] or '-'} | {q['answerable']} | {q['top_similarity']:.3f} | "
-            f"{q['expected_rank'] if q['expected_rank'] is not None else '-'} | {q['refused']} ({q['reason'] or '-'}) | "
-            f"{q['correct']} | {q['cites_expected_doc'] if q['cites_expected_doc'] is not None else '-'} |"
+            f"{dash(q['expected_rank'])} | "
+            f"{dash(round(q['top_rerank_score'], 2) if has_rr else None)} | {dash(q.get('rerank_rank'))} | "
+            f"{q['refused']} ({q['reason'] or '-'}) | "
+            f"{q['correct']} | {dash(q['cites_expected_doc'])} |"
             for q in qs
         ],
     ]
-    (REPO / "docs" / f"eval-{report['set']}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (REPO / "docs" / f"eval-{name}.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({"metrics": by_split, "threshold": report["threshold"], "checks": report["checks"]}, indent=2))
 
 
