@@ -42,6 +42,13 @@ export type AskResult = {
   sources: Source[];
   citations: number[];
   top_similarity: number | null;
-  usage: { input_tokens: number; output_tokens: number; cost_usd: number } | null;
+  usage: {
+    model: string;
+    fallback: boolean;
+    input_tokens: number;
+    output_tokens: number;
+    cost_usd: number;
+  } | null;
+  retrieval?: "vector" | "rerank" | "vector_fallback";
   latency_ms: number;
 };
