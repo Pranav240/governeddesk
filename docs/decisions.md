@@ -130,3 +130,23 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Next (week 4):** write a fresh held-out set, then test a lower "clearly off-topic" floor for
   gate 1 that leaves the close calls to the model. The cost of extra model calls is small
   (about $0.0002 each); the risk is relying more on the model gate, which must be re-measured.
+
+## 11. Model gateway: LiteLLM (SDK, not the proxy server)
+
+- **Decision:** every answer-model call goes through `api/app/llm.py`, which calls
+  `litellm.completion()`. `ANSWER_MODEL` is the main model, `FALLBACK_MODEL` an optional backup.
+- **Real job:** this project has no card, so the Anthropic sign-up credits will run out. With
+  `FALLBACK_MODEL=ollama_chat/qwen2.5:3b`, answers keep working on a free local model, and the
+  page says when the backup answered. It also makes a Claude vs local comparison a config change.
+- **Measured:** same week 3 set with the reranker on: Haiku direct 24/28, Haiku through LiteLLM
+  23/28. The one difference (t06, "bear spray to Toronto") also flipped between the vector and
+  reranker runs, so it is run-to-run noise on a borderline question, not a gateway effect.
+  Cost per run unchanged ($0.0064), and LiteLLM's cost figure matched our own price table exactly.
+- **Why the SDK, not the LiteLLM proxy server:** one caller (this API), so a separate proxy would
+  add a process, a master key and a network hop with no extra job yet. Revisit if a second
+  service (week 5 agents) needs the same models.
+- **Supply chain:** litellm 1.82.7 and 1.82.8 on PyPI were malicious (March 2026, stole
+  credentials on import). Pinned to `1.108.10` (two weeks old when chosen; the newest release was
+  one day old), installed from `uv.lock` with hashes, `pip-audit` clean. Upgrade on purpose only.
+- **Weakest part:** fallback triggers on any error, including a bug in our request; the log line
+  names the error type. And the fallback model is much weaker; it has not been measured yet.
