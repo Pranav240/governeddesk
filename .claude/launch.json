@@ -29,6 +29,25 @@
         "8000"
       ],
       "port": 8000
+    },
+    {
+      "name": "reranker",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "reranker",
+        "bentoml",
+        "serve",
+        "service:Reranker",
+        "--working-dir",
+        "reranker",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "3001"
+      ],
+      "port": 3001
     }
   ]
 }

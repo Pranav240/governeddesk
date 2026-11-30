@@ -1,0 +1,8 @@
+[project]
+name = "governeddesk-reranker"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "bentoml>=1.4.40",
+    "fastembed==0.9.1",
+]
