@@ -15,6 +15,12 @@ OUTPUT_PRICE = 0.50 / 1_000_000
 # Measured on 20 synthetic questions only; re-check in week 4. Override with REFUSE_BELOW.
 DEFAULT_REFUSE_BELOW = 0.60
 
+# Same gate when the reranker is on, but on the reranker's score (a logit, roughly -11..+10).
+# From the week 3 eval (docs/eval-week3-rerank-minilm.md), dev split only: lowest answerable top
+# score -1.98 minus a 1.0 margin. Too strict on the test split (4/28 false refusals); see
+# docs/decisions.md #10. Only valid for Xenova/ms-marco-MiniLM-L-6-v2. Override with RERANK_REFUSE_BELOW.
+DEFAULT_RERANK_REFUSE_BELOW = -3.0
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -25,6 +31,10 @@ class Settings:
     refuse_below: float
     top_k: int
     allowed_origins: list[str]
+    # Reranker (week 3). Off unless RERANK_URL is set, e.g. http://127.0.0.1:3001
+    rerank_url: str | None
+    candidates: int
+    rerank_refuse_below: float
 
 
 def _need(name: str) -> str:
@@ -44,4 +54,7 @@ def get_settings() -> Settings:
         refuse_below=float(os.environ.get("REFUSE_BELOW", DEFAULT_REFUSE_BELOW)),
         top_k=int(os.environ.get("TOP_K", "5")),
         allowed_origins=os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000").split(","),
+        rerank_url=os.environ.get("RERANK_URL") or None,
+        candidates=int(os.environ.get("CANDIDATES", "20")),
+        rerank_refuse_below=float(os.environ.get("RERANK_REFUSE_BELOW", DEFAULT_RERANK_REFUSE_BELOW)),
     )

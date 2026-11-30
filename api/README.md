@@ -18,8 +18,14 @@ Tests:
 uv run pytest -q
 ```
 
-Eval (costs about $0.003 per run, synthetic data, cleans up after itself):
+Optional reranker: start `reranker/` (see its README) and set `RERANK_URL` in `api/.env`.
+
+Eval (costs about $0.003 to $0.01 per run, synthetic data, cleans up after itself):
 
 ```powershell
 uv run --env-file .env python -m eval.run_eval
+uv run --env-file .env python -m eval.run_eval --set week3
+$env:RERANK_URL="http://127.0.0.1:3001"; uv run --env-file .env python -m eval.run_eval --set week3 --label rerank-minilm
 ```
+
+Reports go to `docs/eval-<set>[-<label>].md`; full JSON to `api/eval/results/` (git-ignored).
