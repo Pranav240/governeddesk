@@ -19,6 +19,7 @@ uv run pytest -q
 ```
 
 Optional reranker: start `reranker/` (see its README) and set `RERANK_URL` in `api/.env`.
+Models go through the LiteLLM gateway (`app/llm.py`): `ANSWER_MODEL`, optional `FALLBACK_MODEL`.
 
 Eval (costs about $0.003 to $0.01 per run, synthetic data, cleans up after itself):
 

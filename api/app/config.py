@@ -6,10 +6,6 @@ from functools import lru_cache
 
 BUCKET = "policy-docs"
 
-# Haiku 5.5 prices, USD per token, for prompts under 100,000 tokens.
-INPUT_PRICE = 0.10 / 1_000_000
-OUTPUT_PRICE = 0.50 / 1_000_000
-
 # Refuse when the best chunk's cosine similarity is below this. Set from the week 2 eval
 # (docs/eval-week2.md): lowest answerable top similarity 0.6285 minus a 0.03 margin.
 # Measured on 20 synthetic questions only; re-check in week 4. Override with REFUSE_BELOW.
@@ -35,6 +31,9 @@ class Settings:
     rerank_url: str | None
     candidates: int
     rerank_refuse_below: float
+    # Model gateway (week 3). LiteLLM names, e.g. ollama_chat/qwen2.5:3b. Empty = no fallback.
+    fallback_model: str | None
+    model_timeout: float
 
 
 def _need(name: str) -> str:
@@ -57,4 +56,6 @@ def get_settings() -> Settings:
         rerank_url=os.environ.get("RERANK_URL") or None,
         candidates=int(os.environ.get("CANDIDATES", "20")),
         rerank_refuse_below=float(os.environ.get("RERANK_REFUSE_BELOW", DEFAULT_RERANK_REFUSE_BELOW)),
+        fallback_model=os.environ.get("FALLBACK_MODEL") or None,
+        model_timeout=float(os.environ.get("MODEL_TIMEOUT", "120")),
     )

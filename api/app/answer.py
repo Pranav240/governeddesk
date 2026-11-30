@@ -3,14 +3,13 @@
 import logging
 import re
 import time
-from functools import lru_cache
 
-import anthropic
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
-from .config import INPUT_PRICE, OUTPUT_PRICE, get_settings
+from .config import get_settings
 from .ingest import embed_query
+from .llm import ModelUnavailable, complete_json
 from .supa import user_client
 
 SYSTEM = """You answer questions from support staff using ONLY the numbered policy sources given.
@@ -30,11 +29,6 @@ class ModelAnswer(BaseModel):
     answerable: bool
     answer: str
     citations: list[int]
-
-
-@lru_cache(maxsize=1)
-def _claude() -> anthropic.Anthropic:
-    return anthropic.Anthropic()
 
 
 def search(token: str, company_id: str, question: str, k: int) -> list[dict]:
@@ -128,7 +122,6 @@ def _source(n: int, row: dict) -> dict:
 
 
 def answer_question(token: str, company_id: str, question: str) -> dict:
-    s = get_settings()
     started = time.perf_counter()
     rows, mode = retrieve(token, company_id, question)
 
@@ -140,24 +133,20 @@ def answer_question(token: str, company_id: str, question: str) -> dict:
         f'<source id="{i}" title="{(r.get("metadata") or {}).get("title", "")}">\n{r["content"]}\n</source>'
         for i, r in enumerate(rows, 1)
     )
-    resp = _claude().messages.parse(
-        model=s.answer_model,
-        max_tokens=4000,
-        system=SYSTEM,
-        messages=[{"role": "user", "content": f"{sources}\n\nQuestion: {question}"}],
-        output_format=ModelAnswer,
-    )
-    usage = {
-        "input_tokens": resp.usage.input_tokens,
-        "output_tokens": resp.usage.output_tokens,
-        "cost_usd": round(resp.usage.input_tokens * INPUT_PRICE + resp.usage.output_tokens * OUTPUT_PRICE, 6),
-    }
-    if resp.stop_reason == "refusal":
+    try:
+        resp = complete_json(SYSTEM, f"{sources}\n\nQuestion: {question}", ModelAnswer)
+    except ModelUnavailable:
+        return _refusal("model_unavailable", rows, started, mode)
+    usage = {k: resp[k] for k in ("model", "fallback", "input_tokens", "output_tokens", "cost_usd")}
+    if resp["finish_reason"] in ("refusal", "content_filter"):
         return _refusal("model_declined", rows, started, mode, usage)
-    if resp.stop_reason == "max_tokens" or resp.parsed_output is None:
+    try:
+        out = ModelAnswer.model_validate_json(resp["content"] or "")
+    except ValidationError:
+        out = None
+    if resp["finish_reason"] == "length" or out is None:
         return _refusal("model_output_incomplete", rows, started, mode, usage)
 
-    out = resp.parsed_output
     # Gate 2: the model says the sources don't answer it.
     if not out.answerable:
         return _refusal("not_in_sources", rows, started, mode, usage)
