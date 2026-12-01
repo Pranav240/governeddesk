@@ -88,6 +88,8 @@ def main():
     parser.add_argument("--label", default="", help="report name suffix, e.g. rerank-minilm")
     parser.add_argument("--model", help="answer model for this run, e.g. ollama_chat/llama3.2:3b (overrides .env)")
     parser.add_argument("--no-rerank", action="store_true", help="vector order only, even if RERANK_URL is set")
+    parser.add_argument("--only-split", help="ask the model only this split's questions, e.g. test "
+                        "(retrieval and the threshold still use every question; saves time on slow models)")
     args = parser.parse_args()
     set_dir = SETS[args.set]
 
@@ -117,7 +119,7 @@ def main():
     run = int(time.time())
     report = {
         "set": args.set, "label": args.label, "run": run, "model": s.answer_model, "top_k": s.top_k,
-        "rerank_model": rerank_model,
+        "rerank_model": rerank_model, "only_split": args.only_split,
         "note": qfile.get("note", ""), "checks": {}, "questions": [],
     }
 
@@ -200,7 +202,9 @@ def main():
         # ---- phase 2: full answers through /ask with the chosen threshold ----
         os.environ[env] = str(threshold)
         get_settings.cache_clear()
-        for q in questions:
+        asked = [q for q in questions if not args.only_split or q["split"] == args.only_split]
+        assert asked, f"no questions in split {args.only_split!r}"
+        for q in asked:
             res = api.post("/ask", json={"company_id": co_a, "question": q["question"]}, headers=auth(a))
             assert res.status_code == 200, f"ask {q['id']}: {res.status_code} {res.text}"
             r = res.json()
@@ -296,6 +300,8 @@ def write_report(report):
         f"Company A has {report['ingest']['company_a_chunks']} chunks. {report['note']}",
         "",
         "Retrieval metrics are per document: rank of the first chunk from the expected document.",
+        *([f"Model answers for the `{report['only_split']}` split only (--only-split).", ""]
+          if report.get("only_split") else []),
         "Answers are graded by key facts (string match), which can be fooled by wording. Small synthetic",
         "set: treat numbers as a smoke test, not a benchmark.",
         "",
