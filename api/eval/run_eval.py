@@ -75,6 +75,10 @@ def grade(q, r):
     }
 
 
+def titles_of(rows):
+    return [(r.get("metadata") or {}).get("title") for r in rows]
+
+
 def expected_rank(q, titles):
     """1-based rank of the first chunk from the expected document, or None if not in the list."""
     if not q["answerable"]:
@@ -88,6 +92,9 @@ def main():
     parser.add_argument("--label", default="", help="report name suffix, e.g. rerank-minilm")
     parser.add_argument("--model", help="answer model for this run, e.g. ollama_chat/llama3.2:3b (overrides .env)")
     parser.add_argument("--no-rerank", action="store_true", help="vector order only, even if RERANK_URL is set")
+    parser.add_argument("--search", choices=["vector", "hybrid"], help="first-stage search for answers (overrides .env)")
+    parser.add_argument("--retrieval-only", action="store_true",
+                        help="measure retrieval only: no model calls, no cost, writes a retrieval report")
     parser.add_argument("--only-split", help="ask the model only this split's questions, e.g. test "
                         "(retrieval and the threshold still use every question; saves time on slow models)")
     args = parser.parse_args()
@@ -98,13 +105,16 @@ def main():
         os.environ["ANSWER_MODEL"] = args.model
     if args.no_rerank:
         os.environ["RERANK_URL"] = ""
+    if args.search:
+        os.environ["SEARCH_MODE"] = args.search
 
-    from app.answer import rerank, search
+    from app.answer import fuse, keyword_search, rerank, search
     from app.config import BUCKET, get_settings
 
     get_settings.cache_clear()
     s = get_settings()
-    print(f"answer model: {s.answer_model} | reranker: {s.rerank_url or 'off'} | fallback: {s.fallback_model or 'none'}", flush=True)
+    model_shown = "none (retrieval only)" if args.retrieval_only else s.answer_model
+    print(f"search: {s.search_mode} | answer model: {model_shown} | reranker: {s.rerank_url or 'off'} | fallback: {s.fallback_model or 'none'}", flush=True)
     rerank_model = None
     if s.rerank_url:
         import httpx
@@ -119,7 +129,8 @@ def main():
     run = int(time.time())
     report = {
         "set": args.set, "label": args.label, "run": run, "model": s.answer_model, "top_k": s.top_k,
-        "rerank_model": rerank_model, "only_split": args.only_split,
+        "rerank_model": rerank_model, "only_split": args.only_split, "search_mode": s.search_mode,
+        "retrieval_only": args.retrieval_only,
         "note": qfile.get("note", ""), "checks": {}, "questions": [],
     }
 
@@ -163,18 +174,26 @@ def main():
         retrieval = {}
         for q in questions:
             rows = search(a["token"], co_a, q["question"], CANDIDATES)
-            titles = [(r.get("metadata") or {}).get("title") for r in rows]
+            kw = keyword_search(a["token"], co_a, q["question"], CANDIDATES)
+            fused = fuse(rows, kw)[:CANDIDATES]
+            first = fused if s.search_mode == "hybrid" else rows
             entry = {
                 "top_similarity": rows[0]["similarity"] if rows else None,
-                "expected_rank": expected_rank(q, titles),
-                "top_titles": titles[:3],
-                "leaked_other_company": any(r["document_id"] in docs_b for r in rows),
+                # gate 1 without a reranker: best similarity among the top_k chunks that would be sent
+                "gate_similarity": max((r["similarity"] for r in first[: s.top_k]), default=None),
+                "expected_rank": expected_rank(q, titles_of(rows)),
+                "keyword_rank": expected_rank(q, titles_of(kw)),
+                "keyword_hits": len(kw),
+                "hybrid_rank": expected_rank(q, titles_of(fused)),
+                "top_titles": titles_of(rows)[:3],
+                "hybrid_top_titles": titles_of(fused)[:3],
+                "leaked_other_company": any(r["document_id"] in docs_b for r in rows + kw),
             }
             if rerank_model:
                 t1 = time.perf_counter()
-                ranked = rerank(q["question"], rows)
+                ranked = rerank(q["question"], first)
                 assert ranked is not None, "reranker failed during eval"
-                rtitles = [(r.get("metadata") or {}).get("title") for r in ranked]
+                rtitles = titles_of(ranked)
                 entry |= {
                     "rerank_rank": expected_rank(q, rtitles),
                     "top_rerank_score": ranked[0]["rerank_score"],
@@ -182,44 +201,51 @@ def main():
                     "rerank_ms": round((time.perf_counter() - t1) * 1000),
                 }
             retrieval[q["id"]] = entry
-        dev = [q for q in questions if q["split"] in ("dev", "all")]
-        signal, margin, env = (
-            ("top_rerank_score", RERANK_MARGIN, "RERANK_REFUSE_BELOW") if rerank_model
-            else ("top_similarity", THRESHOLD_MARGIN, "REFUSE_BELOW")
-        )
-        dev_answerable_tops = [retrieval[q["id"]][signal] for q in dev if q["answerable"]]
-        dev_unanswerable_tops = [retrieval[q["id"]][signal] for q in dev if not q["answerable"]]
-        threshold = round(min(dev_answerable_tops) - margin, 4)
-        report["threshold"] = {
-            "signal": signal,
-            "margin": margin,
-            "chosen_on": "dev" if any(q["split"] == "dev" for q in questions) else "all",
-            "refuse_below": threshold,
-            "min_answerable_top": round(min(dev_answerable_tops), 4),
-            "max_unanswerable_top": round(max(dev_unanswerable_tops), 4),
-        }
+        if args.retrieval_only:
+            report["questions"] = [
+                {"id": q["id"], "split": q["split"], "kind": q.get("kind", ""), "question": q["question"],
+                 "answerable": q["answerable"], **retrieval[q["id"]]}
+                for q in questions
+            ]
+        else:
+            dev = [q for q in questions if q["split"] in ("dev", "all")]
+            signal, margin, env = (
+                ("top_rerank_score", RERANK_MARGIN, "RERANK_REFUSE_BELOW") if rerank_model
+                else ("gate_similarity", THRESHOLD_MARGIN, "REFUSE_BELOW")
+            )
+            dev_answerable_tops = [retrieval[q["id"]][signal] for q in dev if q["answerable"]]
+            dev_unanswerable_tops = [retrieval[q["id"]][signal] for q in dev if not q["answerable"]]
+            threshold = round(min(dev_answerable_tops) - margin, 4)
+            report["threshold"] = {
+                "signal": signal,
+                "margin": margin,
+                "chosen_on": "dev" if any(q["split"] == "dev" for q in questions) else "all",
+                "refuse_below": threshold,
+                "min_answerable_top": round(min(dev_answerable_tops), 4),
+                "max_unanswerable_top": round(max(dev_unanswerable_tops), 4),
+            }
 
-        # ---- phase 2: full answers through /ask with the chosen threshold ----
-        os.environ[env] = str(threshold)
-        get_settings.cache_clear()
-        asked = [q for q in questions if not args.only_split or q["split"] == args.only_split]
-        assert asked, f"no questions in split {args.only_split!r}"
-        for q in asked:
-            res = api.post("/ask", json={"company_id": co_a, "question": q["question"]}, headers=auth(a))
-            assert res.status_code == 200, f"ask {q['id']}: {res.status_code} {res.text}"
-            r = res.json()
-            g = grade(q, r)
-            leaked = any(src["document_id"] in docs_b for src in r["sources"])
-            report["questions"].append({
-                "id": q["id"], "split": q["split"], "kind": q.get("kind", ""),
-                "question": q["question"], "answerable": q["answerable"],
-                "cross_tenant": q.get("cross_tenant", False),
-                **retrieval[q["id"]], "leaked_in_answer": leaked,
-                "retrieval": r.get("retrieval"),
-                "refused": r["refused"], "reason": r["reason"], "answer": r["answer"],
-                "citations": r["citations"], **g,
-                "latency_ms": r["latency_ms"], "usage": r["usage"],
-            })
+            # ---- phase 2: full answers through /ask with the chosen threshold ----
+            os.environ[env] = str(threshold)
+            get_settings.cache_clear()
+            asked = [q for q in questions if not args.only_split or q["split"] == args.only_split]
+            assert asked, f"no questions in split {args.only_split!r}"
+            for q in asked:
+                res = api.post("/ask", json={"company_id": co_a, "question": q["question"]}, headers=auth(a))
+                assert res.status_code == 200, f"ask {q['id']}: {res.status_code} {res.text}"
+                r = res.json()
+                g = grade(q, r)
+                leaked = any(src["document_id"] in docs_b for src in r["sources"])
+                report["questions"].append({
+                    "id": q["id"], "split": q["split"], "kind": q.get("kind", ""),
+                    "question": q["question"], "answerable": q["answerable"],
+                    "cross_tenant": q.get("cross_tenant", False),
+                    **retrieval[q["id"]], "leaked_in_answer": leaked,
+                    "retrieval": r.get("retrieval"),
+                    "refused": r["refused"], "reason": r["reason"], "answer": r["answer"],
+                    "citations": r["citations"], **g,
+                    "latency_ms": r["latency_ms"], "usage": r["usage"],
+                })
     finally:
         if created["files"]:
             admin.storage.from_(BUCKET).remove(created["files"])
@@ -228,7 +254,7 @@ def main():
         for uid in created["users"]:
             admin.auth.admin.delete_user(uid)
 
-    write_report(report)
+    (write_retrieval_report if report["retrieval_only"] else write_report)(report)
 
 
 def dash(v):
@@ -237,6 +263,28 @@ def dash(v):
 
 def ratio(n, d):
     return f"{n}/{d}"
+
+
+def rank_metrics(ranks, prefix):
+    n = len(ranks)
+    return {
+        f"{prefix}_hit_at_1": ratio(sum(r == 1 for r in ranks), n),
+        f"{prefix}_hit_at_5": ratio(sum(r is not None and r <= 5 for r in ranks), n),
+        f"{prefix}_hit_at_{CANDIDATES}": ratio(sum(r is not None for r in ranks), n),
+        f"{prefix}_mrr": round(statistics.mean(1 / r if r else 0 for r in ranks), 3) if ranks else None,
+    }
+
+
+METHODS = (("vector", "expected_rank"), ("keyword", "keyword_rank"), ("hybrid", "hybrid_rank"), ("rerank", "rerank_rank"))
+
+
+def retrieval_metrics(qs):
+    ans = [q for q in qs if q["answerable"]]
+    m = {"answerable_questions": len(ans)}
+    for prefix, key in METHODS:
+        if ans and key in ans[0]:
+            m |= rank_metrics([q[key] for q in ans], prefix)
+    return m | {"cross_tenant_leaks": sum(q["leaked_other_company"] for q in qs)}
 
 
 def metrics(qs):
@@ -275,6 +323,65 @@ def metrics(qs):
         "latency_ms_median": round(statistics.median(lat)) if lat else None,
         "latency_ms_max": max(lat) if lat else None,
     }
+
+
+def write_retrieval_report(report):
+    """Retrieval-only run: vector vs keyword vs hybrid (vs reranker) ranks per split. No model calls."""
+    qs = report["questions"]
+    splits = sorted({q["split"] for q in qs}, key=lambda x: {"test": 0, "dev": 1}.get(x, 2))
+    by_split = {sp: retrieval_metrics([q for q in qs if q["split"] == sp]) for sp in splits}
+    report["metrics"] = by_split
+    out_dir = HERE / "results"
+    out_dir.mkdir(exist_ok=True)
+    name = report["set"] + (f"-{report['label']}" if report["label"] else "")
+    (out_dir / f"{name}-{report['run']}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+    used = [(p, k) for p, k in METHODS if any(k in q for q in qs)]
+    kinds = sorted({q["kind"] for q in qs if q["answerable"]})
+    by_kind = {}
+    for kind in kinds:
+        ranks = [q for q in qs if q["answerable"] and q["kind"] == kind]
+        by_kind[kind] = {p: ratio(sum(q[k] == 1 for q in ranks), len(ranks)) for p, k in used}
+    has_rr = report["rerank_model"] is not None
+    lines = [
+        f"# Eval `{name}`: retrieval only (SYNTHETIC data)",
+        "",
+        f"Run {dt.datetime.fromtimestamp(report['run']).isoformat(timespec='seconds')}. No model calls. "
+        f"Top {CANDIDATES} chunks per method. Company A has {report['ingest']['company_a_chunks']} chunks.",
+        "",
+        "- vector: pgvector cosine similarity (bge-small-en-v1.5).",
+        "- keyword: Postgres full-text search (any shared word, ranked by ts_rank_cd).",
+        "- hybrid: reciprocal rank fusion (k=60) of the vector and keyword lists.",
+        f"- rerank: `{report['rerank_model']}` reorders the {report['search_mode']} candidates." if has_rr
+        else "- rerank: off.",
+        "",
+        "Rank = position of the first chunk from the expected document. Answerable questions only.",
+        "",
+        "## Results",
+        "",
+        "| Metric | " + " | ".join(by_split) + " |",
+        "|---|" + "---|" * len(by_split),
+        *[f"| {k} | " + " | ".join(str(by_split[n].get(k, "-")) for n in by_split) + " |"
+          for k in by_split[splits[0]]],
+        "",
+        "## Hit@1 by question kind (dev + test)",
+        "",
+        "| kind | " + " | ".join(p for p, _ in used) + " |",
+        "|---|" + "---|" * len(used),
+        *[f"| {kind} | " + " | ".join(v[p] for p, _ in used) + " |" for kind, v in by_kind.items()],
+        "",
+        "## Per question",
+        "",
+        "| id | split | kind | " + " | ".join(f"{p} rank" for p, _ in used) + " | keyword hits |",
+        "|---|---|---|" + "---|" * (len(used) + 1),
+        *[
+            f"| {q['id']} | {q['split']} | {q['kind'] or '-'} | "
+            + " | ".join(str(dash(q[k])) for _, k in used) + f" | {q['keyword_hits']} |"
+            for q in qs if q["answerable"]
+        ],
+    ]
+    (REPO / "docs" / f"eval-{name}.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print(json.dumps({"metrics": by_split, "hit_at_1_by_kind": by_kind}, indent=2))
 
 
 def write_report(report):

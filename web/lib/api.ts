@@ -49,6 +49,6 @@ export type AskResult = {
     output_tokens: number;
     cost_usd: number;
   } | null;
-  retrieval?: "vector" | "rerank" | "vector_fallback";
+  retrieval?: "vector" | "hybrid" | "rerank" | "vector_fallback" | "hybrid_fallback";
   latency_ms: number;
 };

@@ -31,6 +31,8 @@ class Settings:
     rerank_url: str | None
     candidates: int
     rerank_refuse_below: float
+    # First-stage search (week 4): "vector" (default) or "hybrid" (vector + Postgres full-text, fused).
+    search_mode: str
     # Model gateway (week 3). LiteLLM names, e.g. ollama_chat/qwen2.5:3b. Empty = no fallback.
     fallback_model: str | None
     model_timeout: float
@@ -41,6 +43,13 @@ def _need(name: str) -> str:
     if not value:
         raise RuntimeError(f"Missing env var {name}. Copy api/.env.example to api/.env.")
     return value
+
+
+def _search_mode() -> str:
+    mode = os.environ.get("SEARCH_MODE", "vector").strip().lower() or "vector"
+    if mode not in ("vector", "hybrid"):
+        raise RuntimeError(f"SEARCH_MODE must be vector or hybrid, not {mode!r}")
+    return mode
 
 
 @lru_cache
@@ -56,6 +65,7 @@ def get_settings() -> Settings:
         rerank_url=os.environ.get("RERANK_URL") or None,
         candidates=int(os.environ.get("CANDIDATES", "20")),
         rerank_refuse_below=float(os.environ.get("RERANK_REFUSE_BELOW", DEFAULT_RERANK_REFUSE_BELOW)),
+        search_mode=_search_mode(),
         fallback_model=os.environ.get("FALLBACK_MODEL") or None,
         model_timeout=float(os.environ.get("MODEL_TIMEOUT", "120")),
     )

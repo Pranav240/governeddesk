@@ -44,6 +44,52 @@ def search(token: str, company_id: str, question: str, k: int) -> list[dict]:
     return res.data or []
 
 
+def _keyword_query(question: str) -> str:
+    """Words joined with "or" (Postgres websearch syntax), so any shared non-stopword matches."""
+    words = [w.lstrip("-") for w in re.findall(r"[\w$.\-]+", question)]
+    return " or ".join(w for w in words[:50] if w and w.lower() not in ("or", "and"))
+
+
+def keyword_search(token: str, company_id: str, question: str, k: int) -> list[dict]:
+    """Top-k chunks by full-text match (Postgres), as the user. Rows also carry vector similarity."""
+    query = _keyword_query(question)
+    if not query:
+        return []
+    res = (
+        user_client(token)
+        .rpc(
+            "keyword_chunks",
+            {"query_text": query, "query_embedding": embed_query(question),
+             "target_company": company_id, "match_count": k},
+        )
+        .execute()
+    )
+    return res.data or []
+
+
+RRF_K = 60  # standard reciprocal rank fusion constant
+
+
+def fuse(vector_rows: list[dict], keyword_rows: list[dict]) -> list[dict]:
+    """Reciprocal rank fusion: score = sum of 1 / (60 + rank) over both lists, best first."""
+    scores: dict[int, float] = {}
+    rows: dict[int, dict] = {}
+    for ranked in (vector_rows, keyword_rows):
+        for rank, r in enumerate(ranked, 1):
+            scores[r["id"]] = scores.get(r["id"], 0.0) + 1 / (RRF_K + rank)
+            rows.setdefault(r["id"], r)
+    order = sorted(scores, key=lambda i: (-scores[i], i))
+    return [{**rows[i], "fusion_score": scores[i]} for i in order]
+
+
+def candidates(token: str, company_id: str, question: str, k: int) -> list[dict]:
+    """First-stage candidates: vector only, or vector + keyword fused (SEARCH_MODE=hybrid)."""
+    vector_rows = search(token, company_id, question, k)
+    if get_settings().search_mode != "hybrid":
+        return vector_rows
+    return fuse(vector_rows, keyword_search(token, company_id, question, k))[:k]
+
+
 def _rerank_text(row: dict) -> str:
     title = (row.get("metadata") or {}).get("title", "")
     return f"{title}\n{row['content']}" if title else row["content"]
@@ -73,25 +119,28 @@ def rerank(question: str, rows: list[dict]) -> list[dict] | None:
 
 
 def retrieve(token: str, company_id: str, question: str) -> tuple[list[dict], str]:
-    """Top-k chunks and how they were ordered: 'vector', 'rerank', or 'vector_fallback'."""
+    """Top-k chunks and how they were ordered: 'vector', 'hybrid', 'rerank',
+    or '<first stage>_fallback' when the reranker failed."""
     s = get_settings()
+    first = s.search_mode
     if not s.rerank_url:
-        return search(token, company_id, question, s.top_k), "vector"
-    candidates = search(token, company_id, question, s.candidates)
-    ranked = rerank(question, candidates)
+        return candidates(token, company_id, question, s.top_k), first
+    rows = candidates(token, company_id, question, s.candidates)
+    ranked = rerank(question, rows)
     if ranked is None:
-        return candidates[: s.top_k], "vector_fallback"
+        return rows[: s.top_k], f"{first}_fallback"
     return ranked[: s.top_k], "rerank"
 
 
 def _weak(rows: list[dict], mode: str) -> bool:
-    """Gate 1. With the reranker on, judge by its score; otherwise by vector similarity."""
+    """Gate 1. With the reranker on, judge by its score; otherwise by the best vector similarity
+    among the chunks sent (in vector mode that is the first one)."""
     s = get_settings()
     if not rows:
         return True
     if mode == "rerank":
         return rows[0]["rerank_score"] < s.rerank_refuse_below
-    return rows[0]["similarity"] < s.refuse_below
+    return max(r["similarity"] for r in rows) < s.refuse_below
 
 
 def _refusal(reason: str, rows: list[dict], started: float, mode: str, usage: dict | None = None) -> dict:
@@ -101,7 +150,7 @@ def _refusal(reason: str, rows: list[dict], started: float, mode: str, usage: di
         "answer": "I can't answer that from your company's documents.",
         "sources": [_source(i, r) for i, r in enumerate(rows, 1)],
         "citations": [],
-        "top_similarity": rows[0]["similarity"] if rows else None,
+        "top_similarity": max(r["similarity"] for r in rows) if rows else None,
         "retrieval": mode,
         "usage": usage,
         "latency_ms": round((time.perf_counter() - started) * 1000),
@@ -164,7 +213,7 @@ def answer_question(token: str, company_id: str, question: str) -> dict:
         "answer": out.answer,
         "sources": [_source(i, r) for i, r in enumerate(rows, 1)],
         "citations": sorted(valid),
-        "top_similarity": rows[0]["similarity"],
+        "top_similarity": max(r["similarity"] for r in rows),
         "retrieval": mode,
         "usage": usage,
         "latency_ms": round((time.perf_counter() - started) * 1000),
