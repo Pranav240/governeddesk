@@ -183,3 +183,29 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Weakest part:** a 22-chunk corpus is far smaller than a real company's, and differences of 1 to
   3 questions are within noise. BM25-style ranking (with IDF) on a larger corpus could change the
   result; that was not tried.
+
+## 13. Gate 1 becomes a low "clearly off-topic" floor (0.60 -> 0.50)
+
+- **Test:** week 4 set, Haiku, vector search, two runs that differ only in gate 1
+  (`docs/eval-week4-haiku-gate-dev.md`, `docs/eval-week4-haiku-gate-off.md`).
+
+  | test split (34 answerable, 10 not) | gate 1 chosen on dev (0.5703) | gate 1 off |
+  |---|---|---|
+  | correct answers | 33/34 | 33/34 |
+  | correct refusals | 10/10 (1 by gate 1) | 10/10 (all by the model) |
+  | answers to unanswerable questions | 0 | 0 |
+  | model calls / cost | 43 / $0.0112 | 44 / $0.0115 |
+
+  Dev was the same in both runs: 15/15 correct, 5/5 refusals. The one wrong refusal (t02, "my
+  bill went up by fifteen dollars after a year") came from the model, not from gate 1.
+- **Reading:** the model gate refused every unanswerable question in weeks 3 and 4. A tuned gate 1
+  saved one model call here (about $0.0003), and in week 3 it caused 4 wrong refusals.
+- **Decision:** the default `REFUSE_BELOW` drops from 0.60 to 0.50, about 0.10 below the lowest
+  answerable dev score seen in weeks 2-4 (0.6003). It still stops clearly off-topic questions
+  before they cost a model call. The test split was not used to pick 0.50; on it, 0.50 refuses
+  nothing (lowest unanswerable score 0.535), so its result equals the "gate 1 off" column.
+- **Not changed:** the reranker threshold (-3.0); the reranker was not re-run on this set because
+  sustained CPU load powers off the dev laptop.
+- **Weakest part:** refusals now rest mostly on one model's judgment, measured on 15 unanswerable
+  questions in total (dev + test). A different answer model (or the fallback) must be re-measured
+  before it is trusted to refuse.

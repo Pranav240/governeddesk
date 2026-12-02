@@ -6,10 +6,11 @@ from functools import lru_cache
 
 BUCKET = "policy-docs"
 
-# Refuse when the best chunk's cosine similarity is below this. Set from the week 2 eval
-# (docs/eval-week2.md): lowest answerable top similarity 0.6285 minus a 0.03 margin.
-# Measured on 20 synthetic questions only; re-check in week 4. Override with REFUSE_BELOW.
-DEFAULT_REFUSE_BELOW = 0.60
+# Gate 1: refuse without a model call when the best chunk's cosine similarity is below this.
+# A "clearly off-topic" floor, not a tuned cut (docs/decisions.md #13): week 4 showed the model gate
+# refuses every unanswerable question on its own, while tuned cuts caused wrong refusals in week 3.
+# 0.50 is about 0.10 below the lowest answerable dev score in weeks 2-4 (0.6003). Override with REFUSE_BELOW.
+DEFAULT_REFUSE_BELOW = 0.50
 
 # Same gate when the reranker is on, but on the reranker's score (a logit, roughly -11..+10).
 # From the week 3 eval (docs/eval-week3-rerank-minilm.md), dev split only: lowest answerable top

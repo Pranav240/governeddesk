@@ -95,6 +95,8 @@ def main():
     parser.add_argument("--search", choices=["vector", "hybrid"], help="first-stage search for answers (overrides .env)")
     parser.add_argument("--retrieval-only", action="store_true",
                         help="measure retrieval only: no model calls, no cost, writes a retrieval report")
+    parser.add_argument("--refuse-below", type=float,
+                        help="fixed gate 1 threshold instead of choosing one on dev (e.g. -1 turns gate 1 off)")
     parser.add_argument("--only-split", help="ask the model only this split's questions, e.g. test "
                         "(retrieval and the threshold still use every question; saves time on slow models)")
     args = parser.parse_args()
@@ -220,11 +222,14 @@ def main():
             )
             dev_answerable_tops = [retrieval[q["id"]][signal] for q in dev if q["answerable"]]
             dev_unanswerable_tops = [retrieval[q["id"]][signal] for q in dev if not q["answerable"]]
-            threshold = round(min(dev_answerable_tops) - margin, 4)
+            threshold = (
+                args.refuse_below if args.refuse_below is not None else round(min(dev_answerable_tops) - margin, 4)
+            )
             report["threshold"] = {
                 "signal": signal,
                 "margin": margin,
-                "chosen_on": "dev" if any(q["split"] == "dev" for q in questions) else "all",
+                "chosen_on": "fixed by --refuse-below" if args.refuse_below is not None
+                else "dev" if any(q["split"] == "dev" for q in questions) else "all",
                 "refuse_below": threshold,
                 "min_answerable_top": round(min(dev_answerable_tops), 4),
                 "max_unanswerable_top": round(max(dev_unanswerable_tops), 4),
