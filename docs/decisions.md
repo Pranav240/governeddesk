@@ -136,8 +136,8 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Decision:** every answer-model call goes through `api/app/llm.py`, which calls
   `litellm.completion()`. `ANSWER_MODEL` is the main model, `FALLBACK_MODEL` an optional backup.
 - **Real job:** this project has no card, so the Anthropic sign-up credits will run out. With
-  `FALLBACK_MODEL=ollama_chat/qwen2.5:3b`, answers keep working on a free local model, and the
-  page says when the backup answered. It also makes a Claude vs local comparison a config change.
+  `FALLBACK_MODEL` set (for example `ollama_chat/llama3.2:3b`), answers keep working on a free model,
+  and the page says when the backup answered. It also makes a Claude vs local comparison a config change.
 - **Measured:** same week 3 set with the reranker on: Haiku direct 24/28, Haiku through LiteLLM
   23/28. The one difference (t06, "bear spray to Toronto") also flipped between the vector and
   reranker runs, so it is run-to-run noise on a borderline question, not a gateway effect.
@@ -148,5 +148,12 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Supply chain:** litellm 1.82.7 and 1.82.8 on PyPI were malicious (March 2026, stole
   credentials on import). Pinned to `1.108.10` (two weeks old when chosen; the newest release was
   one day old), installed from `uv.lock` with hashes, `pip-audit` clean. Upgrade on purpose only.
+- **Local backup model: not measured.** The switch itself is tested (5 unit tests: main answers,
+  backup on failure, all fail -> `model_unavailable` refusal, no backup set). The answer quality of
+  `ollama_chat/llama3.2:3b` on the week 3 set is not: the dev laptop (2021, dead battery, runs on the
+  charger) powered off under sustained CPU load in every attempt, also with the CPU capped at 80%.
+  So `FALLBACK_MODEL` is left empty by default; a backup that has never been graded should not answer
+  customers. Next options: run the eval on other hardware, or a free hosted model (rate limits apply).
 - **Weakest part:** fallback triggers on any error, including a bug in our request; the log line
-  names the error type. And the fallback model is much weaker; it has not been measured yet.
+  names the error type. And until a backup is measured, running out of credits means refusals
+  (`model_unavailable`), not answers.
