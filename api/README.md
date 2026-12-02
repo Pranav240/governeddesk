@@ -30,3 +30,10 @@ $env:RERANK_URL="http://127.0.0.1:3001"; uv run --env-file .env python -m eval.r
 ```
 
 Reports go to `docs/eval-<set>[-<label>].md`; full JSON to `api/eval/results/` (git-ignored).
+
+Retrieval only (no model calls, free): `--retrieval-only` compares vector, keyword and hybrid ranking.
+Ragas scores for a finished run (LLM judge, about $0.003 per answered question, capped by `--max-cost`):
+
+```powershell
+uv run --env-file .env --group eval python -m eval.ragas_eval --run week4-haiku-floor --split test
+```

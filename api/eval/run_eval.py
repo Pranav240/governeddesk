@@ -254,6 +254,8 @@ def main():
                     "retrieval": r.get("retrieval"),
                     "refused": r["refused"], "reason": r["reason"], "answer": r["answer"],
                     "citations": r["citations"], **g,
+                    "contexts": [src["content"] for src in r["sources"]],  # for Ragas (eval/ragas_eval.py)
+                    "reference": q.get("reference"),
                     "latency_ms": r["latency_ms"], "usage": r["usage"],
                 })
     finally:

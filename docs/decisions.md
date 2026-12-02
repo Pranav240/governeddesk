@@ -209,3 +209,33 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Weakest part:** refusals now rest mostly on one model's judgment, measured on 15 unanswerable
   questions in total (dev + test). A different answer model (or the fallback) must be re-measured
   before it is trusted to refuse.
+
+## 14. Ragas: useful for retrieval, noisy for faithfulness with a small judge
+
+- **What:** `api/eval/ragas_eval.py` scores a finished eval run with Ragas 0.4.4 (pinned, 18 days old
+  when chosen; separate `eval` dependency group, so the API does not ship it). Judge: Haiku through
+  the LiteLLM gateway. Analytics off (`RAGAS_DO_NOT_TRACK`). Spend cap per run (`--max-cost`).
+- **Results** (week 4, gate 1 floor 0.50, answered answerable questions only):
+
+  | metric | dev (15) | test (33) |
+  |---|---|---|
+  | faithfulness (claims supported by the chunks) | 0.943 | 0.856 |
+  | context recall (reference facts found in the chunks) | 1.0 | 1.0 |
+  | context precision (useful chunks ranked high) | 0.772 | 0.831 |
+
+  Judge cost: $0.04 (dev) + $0.09 (test). A dev rerun moved faithfulness 0.937 -> 0.943 (judge noise).
+- **Fix needed first:** Ragas read our `[1]` citation markers as claims ("the citation is [1]") and
+  marked them unsupported (dev faithfulness 0.816 before, 0.937 after stripping them). Citations are
+  still checked separately by gate 3 and the eval's cites-expected-document metric.
+- **Checked by hand:** of the 5 test answers below 0.8 faithfulness, 4 were judge errors (it split
+  "only on KB-1000 and KB-2000" into two false claims, and rejected facts taken from the question
+  and simple arithmetic). 1 was a real problem the string grader missed: t09 answered "Do I owe the
+  fee?" with "Yes, the fee is waived", which contradicts itself.
+- **Reading:** context recall 1.0 agrees with retrieval hit@5 34/34; context precision says the right
+  chunk is often not first, which is what a reranker would fix. Faithfulness from this judge is a
+  pointer to answers worth reading, not a score to report alone.
+- **Known issue:** `diskcache 5.6.3` (pulled in by Ragas) has an unsafe pickle loading advisory
+  (CVE-2025-69872, no fixed release). Risk is local only (someone who can write the cache folder);
+  we do not use Ragas caching and the package is eval-only.
+- **Weakest part:** Haiku judging Haiku. A stronger or different judge would be fairer, but costs
+  more; not tried.
