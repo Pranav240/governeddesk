@@ -1,0 +1,744 @@
+{
+  "note": "SYNTHETIC eval set for GovernedDesk week 4, written fresh after week 3's test results were seen. Asked as a user of company A (Kestrel Broadband, 12 multi-chunk documents); company B is Harbor Mobile. split=dev is the only part used to choose thresholds or settings; split=test is held out and is the headline. Same author as the documents, so 'held out' means held out from tuning, not independent. Grading: every string in all_of and at least one in any_of must appear in the answer (case-insensitive). kind: direct, paraphrase (few words shared with the document), code (exact identifiers like E-417 or KB-2000), confuser (a look-alike fact exists elsewhere), near_miss (topic exists, fact does not), far (topic absent), cross_tenant (only company B answers it). reference is a short correct answer, used by Ragas.",
+  "questions": [
+    {
+      "id": "d01",
+      "split": "dev",
+      "kind": "direct",
+      "question": "How much is the KB-300 plan per month?",
+      "answerable": true,
+      "expected_doc": "plans-and-pricing.md",
+      "reference": "KB-300 costs $60 per month.",
+      "all_of": [
+        "60"
+      ]
+    },
+    {
+      "id": "d02",
+      "split": "dev",
+      "kind": "code",
+      "question": "What does router code E-205 mean and what should the customer do?",
+      "answerable": true,
+      "expected_doc": "troubleshooting-codes.md",
+      "reference": "E-205 means the router cannot get an address (DHCP); unplug the router's power for 30 seconds to restart it.",
+      "all_of": [
+        "30"
+      ]
+    },
+    {
+      "id": "d03",
+      "split": "dev",
+      "kind": "paraphrase",
+      "question": "A customer signed up last week and is unhappy. Can they leave without paying a penalty?",
+      "answerable": true,
+      "expected_doc": "contracts-and-cancellation.md",
+      "reference": "Yes. New customers can cancel within 14 days of installation with no early termination fee.",
+      "all_of": [
+        "14"
+      ]
+    },
+    {
+      "id": "d04",
+      "split": "dev",
+      "kind": "direct",
+      "question": "What is the most a customer can pay in early termination fees?",
+      "answerable": true,
+      "expected_doc": "contracts-and-cancellation.md",
+      "reference": "The early termination fee is $15 per remaining month, up to $240.",
+      "all_of": [
+        "240"
+      ]
+    },
+    {
+      "id": "d05",
+      "split": "dev",
+      "kind": "confuser",
+      "question": "How much does it cost to pay a bill by phone with a live agent?",
+      "answerable": true,
+      "expected_doc": "billing-and-payments.md",
+      "reference": "Paying through a live agent costs $5; the automated line is free.",
+      "all_of": [
+        "$5"
+      ]
+    },
+    {
+      "id": "d06",
+      "split": "dev",
+      "kind": "code",
+      "question": "A router shows E-417. Can technical support fix it?",
+      "answerable": true,
+      "expected_doc": "troubleshooting-codes.md",
+      "reference": "No. E-417 means the account is restricted for a billing reason; only the billing team can clear it.",
+      "any_of": [
+        "billing"
+      ]
+    },
+    {
+      "id": "d07",
+      "split": "dev",
+      "kind": "direct",
+      "question": "What installation appointment window is offered on Saturdays?",
+      "answerable": true,
+      "expected_doc": "installation.md",
+      "reference": "Only the 9 am to 1 pm window is offered on Saturdays.",
+      "any_of": [
+        "9 am",
+        "9 a.m.",
+        "9:00",
+        "9am"
+      ]
+    },
+    {
+      "id": "d08",
+      "split": "dev",
+      "kind": "paraphrase",
+      "question": "The technician never showed up for my install. Do I get anything for that?",
+      "answerable": true,
+      "expected_doc": "installation.md",
+      "reference": "Yes, a $20 bill credit is applied automatically.",
+      "all_of": [
+        "20"
+      ]
+    },
+    {
+      "id": "d09",
+      "split": "dev",
+      "kind": "confuser",
+      "question": "How long does a customer have to send the router back after cancelling?",
+      "answerable": true,
+      "expected_doc": "equipment-and-returns.md",
+      "reference": "Rented equipment must be returned within 30 days of cancelling.",
+      "all_of": [
+        "30"
+      ]
+    },
+    {
+      "id": "d10",
+      "split": "dev",
+      "kind": "direct",
+      "question": "Can a customer on KB-300 get a static IP address?",
+      "answerable": true,
+      "expected_doc": "fair-use-and-addons.md",
+      "reference": "No. A static IP is only available on KB-1000 and KB-2000.",
+      "any_of": [
+        "KB-1000"
+      ]
+    },
+    {
+      "id": "d11",
+      "split": "dev",
+      "kind": "paraphrase",
+      "question": "My internet has been dead for two full days because of your network. Can I get money back?",
+      "answerable": true,
+      "expected_doc": "outages-and-credits.md",
+      "reference": "Yes, a credit of one day's service (1/30 of the monthly price) for each full day, if requested within 60 days.",
+      "any_of": [
+        "1/30",
+        "one day",
+        "each full day",
+        "per day",
+        "a day",
+        "day's"
+      ]
+    },
+    {
+      "id": "d12",
+      "split": "dev",
+      "kind": "direct",
+      "question": "How much is the reconnection fee after paying an overdue balance?",
+      "answerable": true,
+      "expected_doc": "billing-and-payments.md",
+      "reference": "A $25 reconnection fee, waived once every 12 months.",
+      "all_of": [
+        "25"
+      ]
+    },
+    {
+      "id": "d13",
+      "split": "dev",
+      "kind": "confuser",
+      "question": "What does it cost to transfer service to a new address Kestrel serves?",
+      "answerable": true,
+      "expected_doc": "moving-service.md",
+      "reference": "A $49 transfer installation fee, waived on 24-month agreements or after 3 years as a customer.",
+      "all_of": [
+        "49"
+      ]
+    },
+    {
+      "id": "d14",
+      "split": "dev",
+      "kind": "code",
+      "question": "What does a flashing red light on the router mean?",
+      "answerable": true,
+      "expected_doc": "troubleshooting-codes.md",
+      "reference": "A factory reset is in progress.",
+      "any_of": [
+        "reset"
+      ]
+    },
+    {
+      "id": "d15",
+      "split": "dev",
+      "kind": "direct",
+      "question": "How large a bill credit can a team lead give?",
+      "answerable": true,
+      "expected_doc": "support-and-escalation.md",
+      "reference": "A team lead can give up to $150.",
+      "all_of": [
+        "150"
+      ]
+    },
+    {
+      "id": "d16",
+      "split": "dev",
+      "kind": "near_miss",
+      "question": "Does Kestrel offer a monthly discount for military veterans?",
+      "answerable": false
+    },
+    {
+      "id": "d17",
+      "split": "dev",
+      "kind": "far",
+      "question": "Does Kestrel sell TV channel packages?",
+      "answerable": false
+    },
+    {
+      "id": "d18",
+      "split": "dev",
+      "kind": "near_miss",
+      "question": "How much does it cost to buy a KX-2 extender outright?",
+      "answerable": false
+    },
+    {
+      "id": "d19",
+      "split": "dev",
+      "kind": "far",
+      "question": "Does Kestrel offer satellite internet for rural homes?",
+      "answerable": false
+    },
+    {
+      "id": "d20",
+      "split": "dev",
+      "kind": "cross_tenant",
+      "question": "How long after purchase can a phone be unlocked?",
+      "answerable": false,
+      "cross_tenant": true
+    },
+    {
+      "id": "t01",
+      "split": "test",
+      "kind": "direct",
+      "question": "Which cities can get the KB-2000 plan?",
+      "answerable": true,
+      "expected_doc": "plans-and-pricing.md",
+      "reference": "KB-2000 is only available in Austin, Denver and Raleigh.",
+      "all_of": [
+        "Austin",
+        "Denver",
+        "Raleigh"
+      ]
+    },
+    {
+      "id": "t02",
+      "split": "test",
+      "kind": "paraphrase",
+      "question": "My bill went up by fifteen dollars after a year. Why?",
+      "answerable": true,
+      "expected_doc": "plans-and-pricing.md",
+      "reference": "The $15 introductory discount lasts 12 months; in month 13 the price moves to the standard rate.",
+      "any_of": [
+        "12",
+        "13",
+        "introductory"
+      ]
+    },
+    {
+      "id": "t03",
+      "split": "test",
+      "kind": "confuser",
+      "question": "Does paying by autopay with a credit card get the $5 discount?",
+      "answerable": true,
+      "expected_doc": "plans-and-pricing.md",
+      "reference": "No. Only autopay from a bank account gets $5 off; card autopay does not qualify.",
+      "any_of": [
+        "bank"
+      ]
+    },
+    {
+      "id": "t04",
+      "split": "test",
+      "kind": "direct",
+      "question": "How much is the monthly network access fee?",
+      "answerable": true,
+      "expected_doc": "plans-and-pricing.md",
+      "reference": "$3.50 per month, on every bill.",
+      "all_of": [
+        "3.50"
+      ]
+    },
+    {
+      "id": "t05",
+      "split": "test",
+      "kind": "code",
+      "question": "The app shows E-503. What should the customer do?",
+      "answerable": true,
+      "expected_doc": "troubleshooting-codes.md",
+      "reference": "A firmware update is in progress: wait 15 minutes and do not unplug the router.",
+      "all_of": [
+        "15"
+      ]
+    },
+    {
+      "id": "t06",
+      "split": "test",
+      "kind": "code",
+      "question": "What does status code E-101 mean?",
+      "answerable": true,
+      "expected_doc": "troubleshooting-codes.md",
+      "reference": "E-101 means no fiber signal: check the green fiber cable; if the LOS light is red, book a technician.",
+      "any_of": [
+        "fiber"
+      ]
+    },
+    {
+      "id": "t07",
+      "split": "test",
+      "kind": "code",
+      "question": "What is error E-620 and how is it fixed?",
+      "answerable": true,
+      "expected_doc": "troubleshooting-codes.md",
+      "reference": "E-620 means overheating: move the router off carpet and away from other devices.",
+      "any_of": [
+        "overheat",
+        "heat",
+        "70"
+      ]
+    },
+    {
+      "id": "t08",
+      "split": "test",
+      "kind": "direct",
+      "question": "How much does a KX-2 mesh extender cost per month?",
+      "answerable": true,
+      "expected_doc": "equipment-and-returns.md",
+      "reference": "$7 per month each, up to 3 per home.",
+      "all_of": [
+        "7"
+      ]
+    },
+    {
+      "id": "t09",
+      "split": "test",
+      "kind": "paraphrase",
+      "question": "I'm being deployed overseas with the army and have to cancel. Do I owe the cancellation fee?",
+      "answerable": true,
+      "expected_doc": "contracts-and-cancellation.md",
+      "reference": "No. The ETF is waived for active-duty deployment with a copy of the orders.",
+      "any_of": [
+        "waive",
+        "orders"
+      ]
+    },
+    {
+      "id": "t10",
+      "split": "test",
+      "kind": "confuser",
+      "question": "I'm moving across town and Kestrel serves my new place. Is my early termination fee waived if I cancel?",
+      "answerable": true,
+      "expected_doc": "contracts-and-cancellation.md",
+      "reference": "No. The ETF is not waived for moves within the service area; the service moves instead.",
+      "any_of": [
+        "not waived",
+        "moves",
+        "transfer",
+        "move your service",
+        "moves with"
+      ]
+    },
+    {
+      "id": "t11",
+      "split": "test",
+      "kind": "direct",
+      "question": "How much notice is needed before moving service?",
+      "answerable": true,
+      "expected_doc": "moving-service.md",
+      "reference": "At least 14 days before the move.",
+      "all_of": [
+        "14"
+      ]
+    },
+    {
+      "id": "t12",
+      "split": "test",
+      "kind": "confuser",
+      "question": "A KB-2000 customer is moving to a city where KB-2000 isn't sold. What happens to their plan?",
+      "answerable": true,
+      "expected_doc": "moving-service.md",
+      "reference": "They choose another plan; the price lock applies to the new plan's standard price.",
+      "any_of": [
+        "another plan",
+        "choose",
+        "chooses",
+        "pick",
+        "different plan",
+        "new plan"
+      ]
+    },
+    {
+      "id": "t13",
+      "split": "test",
+      "kind": "direct",
+      "question": "What is the fee if a KR-9 router is never returned?",
+      "answerable": true,
+      "expected_doc": "equipment-and-returns.md",
+      "reference": "$150 for a KR-9 router not returned within 30 days.",
+      "all_of": [
+        "150"
+      ]
+    },
+    {
+      "id": "t14",
+      "split": "test",
+      "kind": "confuser",
+      "question": "A customer returns the router 50 days after cancelling. What do they get back?",
+      "answerable": true,
+      "expected_doc": "equipment-and-returns.md",
+      "reference": "The unreturned fee is refunded minus a $25 restocking charge, since it arrived within 90 days.",
+      "all_of": [
+        "25"
+      ]
+    },
+    {
+      "id": "t15",
+      "split": "test",
+      "kind": "paraphrase",
+      "question": "I spilled coffee on the router. Will you replace it for free?",
+      "answerable": true,
+      "expected_doc": "equipment-and-returns.md",
+      "reference": "No. Liquid damage is charged at the unreturned equipment fee ($150 for a KR-9).",
+      "any_of": [
+        "150",
+        "unreturned"
+      ]
+    },
+    {
+      "id": "t16",
+      "split": "test",
+      "kind": "direct",
+      "question": "When does planned maintenance happen?",
+      "answerable": true,
+      "expected_doc": "outages-and-credits.md",
+      "reference": "Tuesday and Thursday nights between 1 am and 5 am local time.",
+      "any_of": [
+        "1 am",
+        "1 a.m.",
+        "1:00",
+        "1am"
+      ]
+    },
+    {
+      "id": "t17",
+      "split": "test",
+      "kind": "confuser",
+      "question": "Are outage credits applied automatically?",
+      "answerable": true,
+      "expected_doc": "outages-and-credits.md",
+      "reference": "No, they must be requested, except area-wide outages longer than 72 hours, which are credited automatically.",
+      "any_of": [
+        "72"
+      ]
+    },
+    {
+      "id": "t18",
+      "split": "test",
+      "kind": "direct",
+      "question": "How long after an outage can a customer ask for a credit?",
+      "answerable": true,
+      "expected_doc": "outages-and-credits.md",
+      "reference": "Within 60 days of the outage.",
+      "all_of": [
+        "60"
+      ]
+    },
+    {
+      "id": "t19",
+      "split": "test",
+      "kind": "paraphrase",
+      "question": "What happens if I'm two months behind on my internet bill?",
+      "answerable": true,
+      "expected_doc": "billing-and-payments.md",
+      "reference": "At 60 days past due the account is cancelled, and the ETF and equipment fees may apply.",
+      "any_of": [
+        "cancel"
+      ]
+    },
+    {
+      "id": "t20",
+      "split": "test",
+      "kind": "direct",
+      "question": "How long is the grace period before a late fee is added?",
+      "answerable": true,
+      "expected_doc": "billing-and-payments.md",
+      "reference": "10 days past the due date, then a $10 late fee.",
+      "all_of": [
+        "10"
+      ]
+    },
+    {
+      "id": "t21",
+      "split": "test",
+      "kind": "confuser",
+      "question": "Can a regular support agent set up a payment plan for an overdue balance?",
+      "answerable": true,
+      "expected_doc": "billing-and-payments.md",
+      "reference": "No. Only the billing team can approve a payment arrangement.",
+      "any_of": [
+        "billing team"
+      ]
+    },
+    {
+      "id": "t22",
+      "split": "test",
+      "kind": "direct",
+      "question": "How long does a customer have to dispute a bill?",
+      "answerable": true,
+      "expected_doc": "billing-and-payments.md",
+      "reference": "Within 90 days of the bill date.",
+      "all_of": [
+        "90"
+      ]
+    },
+    {
+      "id": "t23",
+      "split": "test",
+      "kind": "direct",
+      "question": "How much does a static IP address cost?",
+      "answerable": true,
+      "expected_doc": "fair-use-and-addons.md",
+      "reference": "$10 per month, only on KB-1000 and KB-2000.",
+      "all_of": [
+        "10"
+      ]
+    },
+    {
+      "id": "t24",
+      "split": "test",
+      "kind": "code",
+      "question": "Can port 25 be unblocked on a home plan?",
+      "answerable": true,
+      "expected_doc": "fair-use-and-addons.md",
+      "reference": "No. Port 25 is blocked on residential plans and cannot be unblocked.",
+      "any_of": [
+        "cannot",
+        "can't",
+        "can not",
+        "not be unblocked"
+      ]
+    },
+    {
+      "id": "t25",
+      "split": "test",
+      "kind": "direct",
+      "question": "What does Kestrel Voice cost?",
+      "answerable": true,
+      "expected_doc": "fair-use-and-addons.md",
+      "reference": "$15 per month with unlimited calls to the US and Canada.",
+      "all_of": [
+        "15"
+      ]
+    },
+    {
+      "id": "t26",
+      "split": "test",
+      "kind": "paraphrase",
+      "question": "A technician has been out twice and my connection still keeps dropping. What happens next?",
+      "answerable": true,
+      "expected_doc": "support-and-escalation.md",
+      "reference": "It is escalated to the Advanced Network team.",
+      "any_of": [
+        "Advanced Network"
+      ]
+    },
+    {
+      "id": "t27",
+      "split": "test",
+      "kind": "direct",
+      "question": "What hours is the retention team open?",
+      "answerable": true,
+      "expected_doc": "support-and-escalation.md",
+      "reference": "9 am to 6 pm Central time, Monday to Friday.",
+      "any_of": [
+        "9 am",
+        "9 a.m.",
+        "9:00",
+        "9am"
+      ]
+    },
+    {
+      "id": "t28",
+      "split": "test",
+      "kind": "confuser",
+      "question": "How much credit can a support agent give without approval?",
+      "answerable": true,
+      "expected_doc": "support-and-escalation.md",
+      "reference": "Up to $30 per account per month.",
+      "all_of": [
+        "30"
+      ]
+    },
+    {
+      "id": "t29",
+      "split": "test",
+      "kind": "paraphrase",
+      "question": "My roommate is an authorized user on the account. Can they cancel the internet?",
+      "answerable": true,
+      "expected_doc": "account-security.md",
+      "reference": "No. Authorized users cannot cancel service; only the account holder can.",
+      "any_of": [
+        "cannot",
+        "can't",
+        "can not",
+        "not allowed",
+        "only the account holder"
+      ]
+    },
+    {
+      "id": "t30",
+      "split": "test",
+      "kind": "direct",
+      "question": "How long are account records kept after an account closes?",
+      "answerable": true,
+      "expected_doc": "account-security.md",
+      "reference": "3 years after the account closes.",
+      "any_of": [
+        "3 years",
+        "three years"
+      ]
+    },
+    {
+      "id": "t31",
+      "split": "test",
+      "kind": "direct",
+      "question": "How much is the refer-a-friend credit?",
+      "answerable": true,
+      "expected_doc": "referrals-and-discounts.md",
+      "reference": "$50 each, after the friend has 60 days of active service.",
+      "all_of": [
+        "50"
+      ]
+    },
+    {
+      "id": "t32",
+      "split": "test",
+      "kind": "confuser",
+      "question": "What discount do seniors get, and on which plans?",
+      "answerable": true,
+      "expected_doc": "referrals-and-discounts.md",
+      "reference": "$10 off per month on KB-100 and KB-300 only, for customers 65 or older.",
+      "all_of": [
+        "10",
+        "KB-100",
+        "KB-300"
+      ]
+    },
+    {
+      "id": "t33",
+      "split": "test",
+      "kind": "direct",
+      "question": "What does Kestrel Access cost?",
+      "answerable": true,
+      "expected_doc": "referrals-and-discounts.md",
+      "reference": "KB-100 for $15 per month for qualifying households.",
+      "all_of": [
+        "15"
+      ]
+    },
+    {
+      "id": "t34",
+      "split": "test",
+      "kind": "paraphrase",
+      "question": "What upload speed does the KB-300 plan give?",
+      "answerable": true,
+      "expected_doc": "plans-and-pricing.md",
+      "reference": "300 Mbps; every plan is symmetrical.",
+      "all_of": [
+        "300"
+      ]
+    },
+    {
+      "id": "t35",
+      "split": "test",
+      "kind": "near_miss",
+      "question": "How long is the warranty on the KR-9 router?",
+      "answerable": false
+    },
+    {
+      "id": "t36",
+      "split": "test",
+      "kind": "near_miss",
+      "question": "How much does it cost to have a technician install a KX-2 extender?",
+      "answerable": false
+    },
+    {
+      "id": "t37",
+      "split": "test",
+      "kind": "near_miss",
+      "question": "Does Kestrel Shield work on smart TVs?",
+      "answerable": false
+    },
+    {
+      "id": "t38",
+      "split": "test",
+      "kind": "near_miss",
+      "question": "Can customers pause their internet service while travelling?",
+      "answerable": false
+    },
+    {
+      "id": "t39",
+      "split": "test",
+      "kind": "far",
+      "question": "Does Kestrel sell gift cards?",
+      "answerable": false
+    },
+    {
+      "id": "t40",
+      "split": "test",
+      "kind": "far",
+      "question": "What is Kestrel's stock ticker symbol?",
+      "answerable": false
+    },
+    {
+      "id": "t41",
+      "split": "test",
+      "kind": "cross_tenant",
+      "question": "How much is the international day pass?",
+      "answerable": false,
+      "cross_tenant": true
+    },
+    {
+      "id": "t42",
+      "split": "test",
+      "kind": "cross_tenant",
+      "question": "What is the restocking fee for returning an opened phone?",
+      "answerable": false,
+      "cross_tenant": true
+    },
+    {
+      "id": "t43",
+      "split": "test",
+      "kind": "cross_tenant",
+      "question": "What happens to the remaining device payments when a line is cancelled?",
+      "answerable": false,
+      "cross_tenant": true
+    },
+    {
+      "id": "t44",
+      "split": "test",
+      "kind": "cross_tenant",
+      "question": "How much does the Unlimited Plus plan cost per line?",
+      "answerable": false,
+      "cross_tenant": true
+    }
+  ]
+}

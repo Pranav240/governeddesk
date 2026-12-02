@@ -27,7 +27,7 @@ from supabase import ClientOptions, create_client
 
 HERE = pathlib.Path(__file__).parent
 REPO = HERE.parent.parent
-SETS = {"week2": HERE, "week3": HERE / "week3"}
+SETS = {"week2": HERE, "week3": HERE / "week3", "week4": HERE / "week4"}
 THRESHOLD_MARGIN = 0.03
 RERANK_MARGIN = 1.0  # reranker scores are logits (roughly -11..+10), so the margin is in those units
 CANDIDATES = 20  # chunks ranked in phase 1; a reranker can only help if the right chunk is in here
