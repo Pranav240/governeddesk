@@ -169,6 +169,11 @@ def main():
             "company_a_chunks": sum(chunk_counts[n] for n in docs_a.values()),
             "seconds": round(time.perf_counter() - t0, 1),
         }
+        # RLS on both search functions: A asking for company B's chunks by ID gets nothing back.
+        probe = next(iter(docs_b.values())).removesuffix(".md").replace("-", " ")
+        checks["a_vector_search_on_b_company_empty"] = search(a["token"], co_b, probe, CANDIDATES) == []
+        checks["a_keyword_search_on_b_company_empty"] = keyword_search(a["token"], co_b, probe, CANDIDATES) == []
+        checks["b_keyword_search_own_company_works"] = len(keyword_search(b["token"], co_b, probe, CANDIDATES)) > 0
 
         # ---- phase 1: retrieval only (no model calls), top CANDIDATES chunks ----
         retrieval = {}

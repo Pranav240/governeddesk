@@ -157,3 +157,29 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Weakest part:** fallback triggers on any error, including a bug in our request; the log line
   names the error type. And until a backup is measured, running out of credits means refusals
   (`model_unavailable`), not answers.
+
+## 12. Hybrid search (vector + keyword): built, measured, left off
+
+- **What was built:** Postgres full-text search (`keyword_chunks`, security invoker like
+  `match_chunks`) and reciprocal rank fusion with vector search. `SEARCH_MODE=hybrid` turns it on.
+- **Measured** on the fresh week 4 set (`docs/eval-week4-retrieval.md`, no model calls), share of
+  answerable questions with the right document ranked first:
+
+  | split | vector | keyword | hybrid |
+  |---|---|---|---|
+  | dev (15) | 12 | 10 | 11 |
+  | test (34) | 26 | 23 | 25 |
+
+  Right document in the top 5 on test: vector 34/34, hybrid 31/34. Hybrid is not better here.
+- **Why keyword search is weak here:**
+  - Postgres `ts_rank_cd` has no IDF (inverse document frequency). A common word like "router"
+    counts as much as a rare code like "E-503", so the code questions it should win went 3/7
+    (vector 7/7).
+  - The corpus is small (22 chunks) and the query matches any shared word, so most questions
+    matched 15 to 20 of the 22 chunks. Keyword ranking barely filters anything.
+- **Decision:** keep vector search as the default. Hybrid stays in the code, off, with its tests.
+- **Isolation:** the eval now checks that user A searching company B's ID gets nothing back from
+  either search function (both PASS), and RLS test 28/28 after the migration.
+- **Weakest part:** a 22-chunk corpus is far smaller than a real company's, and differences of 1 to
+  3 questions are within noise. BM25-style ranking (with IDF) on a larger corpus could change the
+  result; that was not tried.
