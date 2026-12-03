@@ -61,6 +61,10 @@ Every tool needs a real job and a measured result, or it does not go on the resu
   (CrewAI needs openai<3). Agent eval: `api/eval/agent_eval.py` on `api/eval/week5/requests.json`
   (`--attacks` adds `week5/attacks.json` and the planted docs in `week5/attack_docs`).
 - `reranker/` BentoML cross-encoder service on 127.0.0.1:3001 (`reranker/README.md`)
+- Week 6: `api/app/assist.py` + `ops_client.py` (`/assist`, decisions, signed calls to the Ops agent),
+  `webhooks/` Node webhook receiver on 127.0.0.1:8200 (`npm test`), web pages `/assist` and `/approvals`.
+  End-to-end: `api/eval/ops_e2e.py` (needs the Ops agent stack running; its mock shop also uses port 8000,
+  so run this API on 8010 and the web app with `NEXT_PUBLIC_API_URL=http://localhost:8010`).
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

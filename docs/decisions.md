@@ -354,3 +354,56 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Weakest part:** 15 attacks written by the same author as the guard prompts, one model, one run.
   Real attackers adapt. The guard is one layer: RLS (no cross-company data), the agent never acting
   (ops goes to the Ops agent with human approval) and human review matter more.
+
+## 18. Week 6: approvals linked to the Ops agent over signed HTTP; webhooks, not polling
+
+- **Job:** staff paste a request on `/assist`. The week 5 agent (with its guard) answers policy
+  questions with citations, hands odd ones to a person, or sends order actions to the Ops
+  Automation Agent (separate repo, own database) with a signed `POST /runs`. The Ops agent pauses
+  risky runs; an admin or approver decides on `/approvals` (approve, edit the arguments, reject).
+- **Design:**
+  - Users only read the new tables (`assist_requests`, `decisions`, `ops_links`); the API and the
+    webhook receiver write with the secret key after checking the caller as the caller. RLS checks
+    29-40 cover it.
+  - The webhook (Node service `webhooks/`) is only a signal: it checks the HMAC signature, drops
+    replays (`webhook_events`), then reads the run back from the Ops agent with a signed GET and
+    writes that. A forged or late event cannot set a wrong status.
+  - A decision is stored before it is sent; its id is the Ops `decision_id`, so a retry is safe.
+    These rows are the preference data for week 7.
+  - One Ops tenant (Brightcart) is linked to one company; the Ops agent has one tenant only.
+- **End-to-end run** (`api/eval/ops_e2e.py`, `docs/eval-week6-ops.md`; throwaway users, the Ops
+  repo's 27 policies, real Ops agent and mock shop, status read only from our own rows):
+
+  | | first run | after fixes |
+  |---|---|---|
+  | cases as expected | 5/6 | 6/6 |
+  | checks (roles, retries, 409s, refund ran, other company sees nothing) | 9/10 | 15/15 |
+  | refunds over $500 paused with a refund action | 0/3 | 3/3 |
+  | webhook updates that never came | 1 (a stuck decision) | 0 |
+  | /assist to webhook update (Ops agent work included) | 24-37 s | 13-16 s |
+  | decision to finished-run webhook | 2.2-2.3 s | 2.2-2.4 s |
+  | cost, 6 cases | about $0.015 | $0.0105 |
+
+  Browser check (local): a $529 refund went in on `/assist`, its pause showed up live, the edit to
+  $450 was sent from `/approvals`, and the refund ran for $450.
+- **Bugs found by the run, all fixed:**
+  - Ops agent (repo `ops_automation_agent`, branch `critic-approval-rule`): its critic did not know
+    refunds over $500 pause by themselves, so it asked for an escalation; on the retry the agent
+    dropped the refund and kept a reply promising one. Approving that sent the promise and moved no
+    money. Fixed in the critic and the retry prompts; its CI gate still passes (12/12 correct,
+    0 wrong, $0.02).
+  - GovernedDesk: an edit of a reply-only proposal was saved, refused by the Ops agent, and then
+    blocked every other decision. Now refused up front, and a decision the Ops agent refuses (4xx)
+    is removed so the approver can choose again. A network failure still keeps it for a resend.
+  - Web: Realtime never delivered. The browser reads the session from cookies asynchronously, so
+    the channel joined as anon and the server refused the filter, while the client still said
+    SUBSCRIBED. Fixed by `await supabase.realtime.setAuth()` before subscribing.
+- **Node service:** its one job is the webhook receiver (signature, replay, tenant and run checks).
+  8 tests; every event in these runs answered 200 in 0.2-0.7 s. Python would have done the same;
+  it is there because the Ops link was planned as a separate service, and it stays that small.
+- **Open:**
+  - After an edit, the Ops agent still sends the original reply (the browser check sent "full
+    refund of $529" for a $450 refund). The reply needs redrafting after an edit, or the approver
+    must be able to edit it.
+  - One run per case, one tenant, local only. The Ops world (Brightcart) is not the eval world
+    (Kestrel broadband).
