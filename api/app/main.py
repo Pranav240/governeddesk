@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from .answer import answer_question
+from .answer import answer_question, candidates
 from .config import get_settings
 from .ingest import ingest_document
 from .supa import AuthUnavailable, first_row, user_client, user_id_from_token
@@ -75,3 +75,27 @@ class AskRequest(BaseModel):
 @app.post("/ask")
 def ask(body: AskRequest, caller: Caller = Depends(current_user)) -> dict:
     return answer_question(caller.token, body.company_id, body.question.strip())
+
+
+class SearchRequest(BaseModel):
+    company_id: str
+    query: str = Field(min_length=2, max_length=500)
+    k: int = Field(default=5, ge=1, le=10)
+
+
+@app.post("/search")
+def search_policy(body: SearchRequest, caller: Caller = Depends(current_user)) -> dict:
+    """Policy chunks for an agent's search tool (week 5): retrieval only, no model call.
+    Runs as the user, so RLS limits it to their companies, the same as /ask."""
+    rows = candidates(caller.token, body.company_id, body.query.strip(), body.k)
+    return {
+        "chunks": [
+            {
+                "id": r["id"],
+                "title": (r.get("metadata") or {}).get("title"),
+                "similarity": round(r["similarity"], 4),
+                "content": r["content"],
+            }
+            for r in rows
+        ]
+    }
