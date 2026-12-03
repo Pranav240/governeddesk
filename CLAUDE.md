@@ -53,7 +53,9 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 - `scripts/storage-limits-test.mjs` bucket size/type limits, bypassing the web form (`npm run test:storage`)
 - `web/` Next.js app (from the `with-supabase` example)
 - `api/` FastAPI service: ingestion + cited answers (`api/README.md`); eval in `api/eval/`
-  (`--set week2|week3`; week 3 has a dev/test split, never tune on test)
+  (`--set week2|week3|week4`; weeks 3-4 have a dev/test split, never tune on test).
+  `eval/ragas_eval.py` (Ragas scores, LLM judge) and `eval/pinecone_compare.py` need `--group eval`.
+  Week 4 test results have been seen: judge any new change (e.g. a prompt fix) on a fresh set.
 - `reranker/` BentoML cross-encoder service on 127.0.0.1:3001 (`reranker/README.md`)
 - `docs/decisions.md` design decisions and why
 
