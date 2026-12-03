@@ -1,0 +1,27 @@
+[project]
+name = "governeddesk-tuning"
+version = "0.1.0"
+description = "Week 7: SFT + DPO of a small reply writer on synthetic preference pairs (runs on a free Kaggle GPU)"
+requires-python = ">=3.12,<3.14"
+# Pinned to releases at least two weeks old (supply-chain rule). Kaggle installs the same pins,
+# except torch, which comes with its GPU image.
+dependencies = [
+    "torch==2.15.0",
+    "transformers==5.23.0",
+    "trl==1.18.1",
+    "peft==0.21.3",
+    "accelerate==1.16.0",
+    "datasets==5.2.0",
+]
+
+[tool.uv]
+package = false
+
+# Local smoke test only: CPU wheels.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
