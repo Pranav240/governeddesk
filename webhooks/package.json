@@ -1,0 +1,15 @@
+{
+  "name": "governeddesk-webhooks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Receives signed webhooks from the Ops Automation Agent and updates Supabase",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file=.env src/server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.2"
+  }
+}
