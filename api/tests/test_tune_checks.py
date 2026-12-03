@@ -56,3 +56,22 @@ def test_dropped_good_replies_from_the_first_build_now_pass():
 def test_negated_overpromise_passes_but_a_real_one_fails():
     assert check(GOOD + " We can't offer store credit.", FACTS)["no_overpromise"]
     assert not check(GOOD + " We'll also add store credit.", FACTS)["no_overpromise"]
+
+
+def test_export_makes_pairs_from_edits_and_single_examples_from_the_rest():
+    from tune.export_decisions import rows_for
+
+    req = {"r1": {"id": "r1", "text": "Refund ORD-1 please"}}
+    draft = {"action": "refund", "args": {"amount": 649}, "reply": "We refunded $649."}
+    decisions = [
+        {"id": "d1", "request_id": "r1", "decision": "edit", "sent": True, "proposed_action": draft,
+         "edited_args": {"amount": 450}, "edited_reply": "We refunded $450."},
+        {"id": "d2", "request_id": "r1", "decision": "approve", "sent": True, "proposed_action": draft},
+        {"id": "d3", "request_id": "r1", "decision": "reject", "sent": True, "proposed_action": draft},
+        {"id": "d4", "request_id": "r1", "decision": "approve", "sent": False, "proposed_action": draft},
+    ]
+    rows = {r["id"]: r for r in rows_for(decisions, req)}
+    assert set(rows) == {"d1", "d2", "d3"}  # an unsent decision is not data
+    assert rows["d1"]["chosen"] == "We refunded $450." and rows["d1"]["rejected"] == "We refunded $649."
+    assert rows["d2"]["label"] is True and rows["d3"]["label"] is False
+    assert all(r["synthetic"] is False for r in rows.values())

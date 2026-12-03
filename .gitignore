@@ -8,3 +8,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 api/eval/results/
+
+# Week 7: real decisions exported for tuning hold customer text
+tuning/data/real-*.jsonl
