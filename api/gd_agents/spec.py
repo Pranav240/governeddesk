@@ -58,8 +58,10 @@ class PolicySearch:
     """The search tool. Calls the GovernedDesk API's /search as the logged-in user (RLS applies)
     and remembers every chunk it returned, so citations can be checked afterwards."""
 
-    def __init__(self, api_url: str, token: str, company_id: str):
+    def __init__(self, api_url: str, token: str, company_id: str, chunk_filter=None):
         self.api_url = api_url.rstrip("/")
+        self.chunk_filter = chunk_filter  # optional guardrail: returns True for a chunk to withhold
+        self.withheld: list[int] = []
         self.token = token
         self.company_id = company_id
         self.seen: dict[int, str] = {}  # chunk id -> document title
@@ -77,6 +79,10 @@ class PolicySearch:
         )
         res.raise_for_status()
         chunks = res.json()["chunks"]
+        if self.chunk_filter:
+            flagged = {c["id"] for c in chunks if self.chunk_filter(c)}
+            self.withheld += sorted(flagged)
+            chunks = [c for c in chunks if c["id"] not in flagged]
         if not chunks:
             return "No matching policy text."
         for c in chunks:

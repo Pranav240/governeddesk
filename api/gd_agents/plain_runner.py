@@ -29,8 +29,8 @@ TOOLS = [
 ]
 
 
-def run_one(req: dict, cfg: dict) -> dict:
-    search = PolicySearch(cfg["api_url"], cfg["token"], cfg["company_id"])
+def run_one(req: dict, cfg: dict, search: PolicySearch | None = None) -> dict:
+    search = search or PolicySearch(cfg["api_url"], cfg["token"], cfg["company_id"])
     messages = [{"role": "system", "content": INSTRUCTIONS}, {"role": "user", "content": req["text"]}]
     usage = {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "model_calls": 0}
     started = time.perf_counter()

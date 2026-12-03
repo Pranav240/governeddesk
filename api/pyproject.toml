@@ -21,6 +21,7 @@ dev = [
     "pytest>=9.2.0",
 ]
 eval = [
+    "nemoguardrails==0.25.0",
     "openai-agents[litellm]==0.25.0",
     "pinecone==10.3.0",
     "ragas==0.4.4",
