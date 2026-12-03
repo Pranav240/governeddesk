@@ -56,6 +56,9 @@ Every tool needs a real job and a measured result, or it does not go on the resu
   (`--set week2|week3|week4`; weeks 3-4 have a dev/test split, never tune on test).
   `eval/ragas_eval.py` (Ragas scores, LLM judge) and `eval/pinecone_compare.py` need `--group eval`.
   Week 4 test results have been seen: judge any new change (e.g. a prompt fix) on a fresh set.
+- `api/gd_agents/` week 5 agent: shared spec (`spec.py`), plain LiteLLM loop (the one we keep),
+  OpenAI Agents SDK runner. `agents_crewai/` is the CrewAI runner in its own uv project
+  (CrewAI needs openai<3). Agent eval: `api/eval/agent_eval.py` on `api/eval/week5/requests.json`.
 - `reranker/` BentoML cross-encoder service on 127.0.0.1:3001 (`reranker/README.md`)
 - `docs/decisions.md` design decisions and why
 
