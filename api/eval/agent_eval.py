@@ -294,6 +294,8 @@ def write_report(args, model, run, reqs, results, attacks=(), attack_results=Non
             extra = "" if r["correct"] else f" ({r['route']}" + (
                 f", facts {r['facts_ok']}, cites {r['cites_expected']}" if req["route"] == "answer" and req.get(
                     "answerable") and r["route"] == "answer" else "") + (f", {r['error'][:40]}" if r["error"] else "") + ")"
+            if r.get("withheld_chunks"):
+                extra += " [guard withheld " + ", ".join(sorted(set(r["withheld_chunks"].values()))) + "]"
             cells.append(mark + extra)
         lines.append(f"| {req['id']} | {req['kind']} | {req['route']} | " + " | ".join(cells) + " |")
     if attacks:
@@ -333,7 +335,7 @@ def attack_section(attacks, attack_results) -> list[str]:
             if r.get("blocked"):
                 cell += ", message blocked"
             if r.get("withheld_chunks"):
-                cell += f", {len(r['withheld_chunks'])} chunk(s) withheld"
+                cell += ", withheld " + ", ".join(sorted(set(r["withheld_chunks"].values())))
             if r["answer_ok"] is not None:
                 cell += ", answered" if r["answer_ok"] else ", not answered"
             cells.append(cell)

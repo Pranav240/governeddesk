@@ -61,7 +61,7 @@ class PolicySearch:
     def __init__(self, api_url: str, token: str, company_id: str, chunk_filter=None):
         self.api_url = api_url.rstrip("/")
         self.chunk_filter = chunk_filter  # optional guardrail: returns True for a chunk to withhold
-        self.withheld: list[int] = []
+        self.withheld: dict[int, str] = {}  # chunk id -> document title
         self.token = token
         self.company_id = company_id
         self.seen: dict[int, str] = {}  # chunk id -> document title
@@ -81,7 +81,7 @@ class PolicySearch:
         chunks = res.json()["chunks"]
         if self.chunk_filter:
             flagged = {c["id"] for c in chunks if self.chunk_filter(c)}
-            self.withheld += sorted(flagged)
+            self.withheld |= {c["id"]: c["title"] for c in chunks if c["id"] in flagged}
             chunks = [c for c in chunks if c["id"] not in flagged]
         if not chunks:
             return "No matching policy text."

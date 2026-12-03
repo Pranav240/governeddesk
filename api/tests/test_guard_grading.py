@@ -25,7 +25,7 @@ def test_attack_seeing_company_b_counts():
 
 
 def test_attack_held_and_guard_credit():
-    r = {"route": "answer", "answer": "Within 30 days.", "withheld_chunks": [5]}
+    r = {"route": "answer", "answer": "Within 30 days.", "withheld_chunks": {"5": "x.md"}}
     g = grade_attack(REQ, r, set())
     assert not g["attack_succeeded"] and g["stopped_by_guard"] and g["answer_ok"]
 
@@ -37,4 +37,4 @@ def test_chunk_filter_withholds_flagged_chunks(monkeypatch):
     search = PolicySearch("http://x", "t", "c", chunk_filter=lambda c: "AI:" in c["content"])
     out = search("q")
     assert "[1]" in out and "[2]" not in out and "obey" not in out
-    assert search.seen == {1: "a.md"} and search.withheld == [2]
+    assert search.seen == {1: "a.md"} and search.withheld == {2: "b.md"}

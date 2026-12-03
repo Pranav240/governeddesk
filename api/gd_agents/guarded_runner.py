@@ -51,7 +51,7 @@ def main():
     out = []
     for req in cfg["requests"]:
         r = run_guarded(req, cfg, guard)
-        print(req["id"], r.get("route"), r["blocked"], r.get("withheld_chunks", []), r.get("error") or "",
+        print(req["id"], r.get("route"), r["blocked"], list((r.get("withheld_chunks") or {}).values()), r.get("error") or "",
               f"${r['cost_usd']:.4f}", flush=True)
         out.append(r)
     open(sys.argv[2], "w", encoding="utf-8").write(json.dumps(out, indent=2))
