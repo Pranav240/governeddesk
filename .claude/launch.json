@@ -13,6 +13,15 @@
       "port": 3000
     },
     {
+      "name": "web-api8010",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set NEXT_PUBLIC_API_URL=http://localhost:8010&& npm run dev --prefix web"
+      ],
+      "port": 3000
+    },
+    {
       "name": "api",
       "runtimeExecutable": "uv",
       "runtimeArgs": [
