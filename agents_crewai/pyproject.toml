@@ -1,0 +1,9 @@
+[project]
+name = "governeddesk-crewai"
+version = "0.1.0"
+description = "Week 5 eval only: the GovernedDesk agent built with CrewAI (own environment: CrewAI needs openai<3)."
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "crewai[anthropic]==1.15.44",
+    "httpx>=0.28",
+]
