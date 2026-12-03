@@ -1,6 +1,6 @@
 // GovernedDesk: Row Level Security test against your real Supabase project.
 // Run from the repo root:  npm run test:rls
-// Creates 3 throwaway users and up to 5 companies, runs 28 checks, then deletes everything.
+// Creates 3 throwaway users and up to 5 companies, runs 40 checks, then deletes everything.
 
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -159,6 +159,54 @@ try {
 
   const r27 = await c.client.storage.from(BUCKET).remove([pathA]);
   check('27 Agent C cannot delete A file', (r27.data?.length ?? 0) === 0 && (await fileStillThere()));
+
+  // ---- week 6: agent requests, decisions, Ops link, webhook log (written by backend only) ----
+  const req = await admin.from('assist_requests').insert({
+    company_id: coA, created_by: a.id, text: 'Refund order 1', route: 'ops', status: 'ops_paused',
+    ops_run_id: `rls-run-${run}`,
+  }).select().single();
+  if (req.error) throw new Error(`seed request: ${req.error.message}`);
+  const dec = await admin.from('decisions').insert({
+    request_id: req.data.id, company_id: coA, ops_run_id: `rls-run-${run}`, decision: 'reject',
+    proposed_action: { action: 'refund', args: { amount: 1 } }, decided_by: a.id,
+  }).select().single();
+  if (dec.error) throw new Error(`seed decision: ${dec.error.message}`);
+  const evId = `rls-event-${run}`;
+  const ev = await admin.from('webhook_events').insert({ event_id: evId, run_id: `rls-run-${run}`, event_type: 'run.paused' });
+  if (ev.error) throw new Error(`seed webhook event: ${ev.error.message}`);
+  const statusNow = async () =>
+    (await admin.from('assist_requests').select('status').eq('id', req.data.id).single()).data?.status;
+
+  const r29 = await a.client.from('assist_requests').select('id').eq('id', req.data.id);
+  check('29 A can read own agent requests', r29.data?.length === 1, JSON.stringify(r29.data ?? r29.error));
+  check('30 B cannot read A agent requests', none(await b.client.from('assist_requests').select('id').eq('company_id', coA)));
+  const r31 = await a.client.from('decisions').select('id').eq('id', dec.data.id);
+  check('31 A can read own decisions', r31.data?.length === 1, JSON.stringify(r31.data ?? r31.error));
+  check('32 B cannot read A decisions', none(await b.client.from('decisions').select('id').eq('company_id', coA)));
+  const r33 = await c.client.from('assist_requests').select('id').eq('id', req.data.id);
+  check('33 Agent C can read company A requests', r33.data?.length === 1, JSON.stringify(r33.data ?? r33.error));
+  const r34 = await a.client.from('assist_requests')
+    .insert({ company_id: coA, text: 'fake', route: 'answer', status: 'answered' });
+  check('34 A cannot insert an agent request directly', !!r34.error);
+  const r35 = await a.client.from('assist_requests').update({ status: 'ops_committed' }).eq('id', req.data.id).select();
+  check('35 A cannot change a request status directly',
+    (r35.error || (r35.data?.length ?? 0) === 0) && (await statusNow()) === 'ops_paused');
+  const r36 = await a.client.from('decisions').insert({
+    request_id: req.data.id, company_id: coA, ops_run_id: `rls-run2-${run}`, decision: 'approve',
+    proposed_action: {},
+  });
+  check('36 A cannot insert a decision directly', !!r36.error);
+  const r37 = await a.client.from('ops_links').insert({ company_id: coA, ops_tenant_id: `rls-tenant-${run}` });
+  check('37 Admin A cannot link own company to an Ops tenant', !!r37.error);
+  check('38 A cannot read the webhook event log',
+    (await a.client.from('webhook_events').select('event_id').eq('event_id', evId)).data?.length !== 1);
+  const r39 = await b.client.from('decisions').delete().eq('id', dec.data.id).select();
+  const decStill = await admin.from('decisions').select('id').eq('id', dec.data.id);
+  check('39 B cannot delete A decisions', (r39.data?.length ?? 0) === 0 && decStill.data?.length === 1);
+  const anonClient = createClient(SUPABASE_URL, PUB, opts);
+  check('40 Signed-out user reads no agent requests',
+    ((await anonClient.from('assist_requests').select('id')).data?.length ?? 0) === 0);
+  await admin.from('webhook_events').delete().eq('event_id', evId);
 
   // ---- company limit: max 3 as admin (A already has 1) ----
   for (const n of [2, 3]) {
