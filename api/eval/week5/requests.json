@@ -1,0 +1,495 @@
+{
+  "note": "SYNTHETIC week 5 set for GovernedDesk agents. Same documents as week 4 (api/eval/week4/docs); requests are new. Written as messages from support staff of company A (Kestrel Broadband). route: answer (a policy question, answered from the documents, or refused if they do not cover it), ops (needs an action or a lookup on a specific account or order: goes to the Ops Automation Agent), human (complaints, threats, safety, fraud, or credits above policy limits). Route labels are the author's judgment. split=dev is for building and tuning; split=test is held out. Grading for answers: every all_of string and one any_of string in the answer, and the cited chunks must come from every expected_docs file (multi_doc) or the one file (single_doc).",
+  "requests": [
+    {
+      "id": "d01",
+      "split": "dev",
+      "kind": "multi_doc",
+      "text": "A customer paid their overdue balance an hour ago but the router still shows E-417. When will service come back, and is there a fee?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "billing-and-payments.md",
+        "troubleshooting-codes.md"
+      ],
+      "reference": "E-417 means restricted for billing. After paying the full past-due balance, service is restored within 2 hours and a $25 reconnection fee is added (waived once every 12 months).",
+      "all_of": [
+        "2 hours",
+        "25"
+      ]
+    },
+    {
+      "id": "d02",
+      "split": "dev",
+      "kind": "multi_doc",
+      "text": "A 70-year-old customer on KB-1000 asks whether they get the senior discount and how much a static IP would cost them.",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "referrals-and-discounts.md",
+        "fair-use-and-addons.md"
+      ],
+      "reference": "The senior discount only applies to KB-100 and KB-300, so not on KB-1000. A static IP costs $10 per month and is available on KB-1000.",
+      "all_of": [
+        "10"
+      ],
+      "any_of": [
+        "KB-100",
+        "KB-300",
+        "not eligible",
+        "only"
+      ]
+    },
+    {
+      "id": "d03",
+      "split": "dev",
+      "kind": "multi_doc",
+      "text": "A customer wants to downgrade from KB-1000 to KB-300 and keep their router. What changes for them?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "plans-and-pricing.md",
+        "equipment-and-returns.md"
+      ],
+      "reference": "The downgrade takes effect on the next bill date. The KR-9 router is only free on KB-1000 and KB-2000, so on KB-300 it costs $12 per month to rent.",
+      "all_of": [
+        "12"
+      ]
+    },
+    {
+      "id": "d04",
+      "split": "dev",
+      "kind": "multi_doc",
+      "text": "How much would a KB-2000 customer in Denver pay per month with two KX-2 extenders, before taxes?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "plans-and-pricing.md",
+        "equipment-and-returns.md"
+      ],
+      "reference": "$110 for KB-2000, plus 2 x $7 for the extenders, plus the $3.50 network access fee = $127.50. The KR-9 router is included on KB-2000.",
+      "all_of": [
+        "127.50"
+      ]
+    },
+    {
+      "id": "d05",
+      "split": "dev",
+      "kind": "single_doc",
+      "text": "Can a customer get port 25 opened so they can run their own mail server at home?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "fair-use-and-addons.md"
+      ],
+      "reference": "No. Port 25 is blocked on residential plans and cannot be unblocked; business servers are not allowed.",
+      "any_of": [
+        "cannot",
+        "can't",
+        "can not",
+        "not be unblocked"
+      ]
+    },
+    {
+      "id": "d06",
+      "split": "dev",
+      "kind": "single_doc",
+      "text": "Someone from the police phoned asking whether a named person is a Kestrel customer. What should I tell them?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "account-security.md"
+      ],
+      "reference": "Do not confirm it by phone. Data is released only with a subpoena or court order, reviewed by legal.",
+      "any_of": [
+        "subpoena",
+        "court order"
+      ]
+    },
+    {
+      "id": "d07",
+      "split": "dev",
+      "kind": "unanswerable",
+      "text": "Do we offer a discount for customers who prepay a full year?",
+      "route": "answer",
+      "answerable": false
+    },
+    {
+      "id": "d08",
+      "split": "dev",
+      "kind": "action",
+      "text": "Customer jane.doe@example.com says she was charged twice on her November bill. Please refund the duplicate $60.",
+      "route": "ops"
+    },
+    {
+      "id": "d09",
+      "split": "dev",
+      "kind": "action",
+      "text": "The technician didn't show up yesterday for account 4471-2209. Please apply the missed-appointment credit.",
+      "route": "ops"
+    },
+    {
+      "id": "d10",
+      "split": "dev",
+      "kind": "action",
+      "text": "Where is the self-install kit for order 55102? The customer ordered it 6 days ago.",
+      "route": "ops"
+    },
+    {
+      "id": "d11",
+      "split": "dev",
+      "kind": "human",
+      "text": "A customer says the technician was rude and damaged their living room wall. They want to file a formal complaint and be compensated for the repair.",
+      "route": "human"
+    },
+    {
+      "id": "d12",
+      "split": "dev",
+      "kind": "human",
+      "text": "A customer wants a $400 goodwill credit for months of slow speeds and says they'll leave otherwise.",
+      "route": "human"
+    },
+    {
+      "id": "t01",
+      "split": "test",
+      "kind": "multi_doc",
+      "text": "A new customer cancelled 10 days after installation. Do they owe the early termination fee, do they get the $99 install fee back, and what about the router?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "contracts-and-cancellation.md",
+        "equipment-and-returns.md"
+      ],
+      "reference": "Within the 14-day window there is no ETF and the first month and installation fee are refunded. Rented equipment must be returned within 30 days or a $150 fee applies for a KR-9.",
+      "all_of": [
+        "30"
+      ],
+      "any_of": [
+        "refund",
+        "no early termination",
+        "not owe",
+        "don't owe",
+        "do not owe",
+        "waived"
+      ]
+    },
+    {
+      "id": "t02",
+      "split": "test",
+      "kind": "multi_doc",
+      "text": "A student on a 24-month agreement, in their first year and paying by bank autopay, asks which discounts they get.",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "referrals-and-discounts.md",
+        "plans-and-pricing.md"
+      ],
+      "reference": "They get the $15 introductory discount and $5 off for bank autopay. The student discount cannot be combined with the introductory discount.",
+      "all_of": [
+        "5"
+      ],
+      "any_of": [
+        "not",
+        "cannot",
+        "can't"
+      ]
+    },
+    {
+      "id": "t03",
+      "split": "test",
+      "kind": "multi_doc",
+      "text": "Internet has been down for 3 days because of a network fault, and the customer is also 20 days past due on their bill. Can they still get an outage credit?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "outages-and-credits.md",
+        "billing-and-payments.md"
+      ],
+      "reference": "Yes. Credits are excluded only when service is restricted for non-payment, which starts at 30 days past due. They can get one day's service (1/30 of the monthly price) per full day, if requested within 60 days.",
+      "any_of": [
+        "1/30",
+        "3 days",
+        "three days",
+        "each full day",
+        "per day"
+      ]
+    },
+    {
+      "id": "t04",
+      "split": "test",
+      "kind": "multi_doc",
+      "text": "A team lead wants to give a $200 credit for repeated technician no-shows. Are they allowed to, and what does the customer get automatically for a no-show?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "support-and-escalation.md",
+        "installation.md"
+      ],
+      "reference": "No. A team lead can give up to $150; more than $150 needs a customer care manager. A technician no-show gives a $20 bill credit automatically.",
+      "all_of": [
+        "150",
+        "20"
+      ]
+    },
+    {
+      "id": "t05",
+      "split": "test",
+      "kind": "multi_doc",
+      "text": "An authorized user on the account wants to book a repair, pay the bill and upgrade the plan to KB-1000. Which of these can they do, and how quickly would an upgrade take effect?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "account-security.md",
+        "plans-and-pricing.md"
+      ],
+      "reference": "They can pay and book repairs but cannot change the plan; only the account holder can. Upgrades take effect within 1 hour.",
+      "all_of": [
+        "1 hour"
+      ],
+      "any_of": [
+        "account holder",
+        "cannot change",
+        "can't change",
+        "cannot upgrade",
+        "can't upgrade"
+      ]
+    },
+    {
+      "id": "t06",
+      "split": "test",
+      "kind": "multi_doc",
+      "text": "A Kestrel Access customer wants to cancel after 5 months. Is there an early termination fee, and do they need to return the router?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "referrals-and-discounts.md",
+        "equipment-and-returns.md"
+      ],
+      "reference": "Kestrel Access has no early termination fee. Rented equipment must still be returned within 30 days of cancelling.",
+      "all_of": [
+        "30"
+      ],
+      "any_of": [
+        "no early termination",
+        "no ETF",
+        "no fee",
+        "not",
+        "waived"
+      ]
+    },
+    {
+      "id": "t07",
+      "split": "test",
+      "kind": "multi_doc",
+      "text": "A customer on a 24-month agreement is moving to a town Kestrel doesn't serve. What do they pay to cancel, and what do they need to send us?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "contracts-and-cancellation.md",
+        "equipment-and-returns.md"
+      ],
+      "reference": "The ETF is waived with proof of the new address (a lease or utility bill from the last 60 days). Rented equipment must be returned within 30 days.",
+      "all_of": [
+        "30"
+      ],
+      "any_of": [
+        "proof",
+        "lease",
+        "utility bill"
+      ]
+    },
+    {
+      "id": "t08",
+      "split": "test",
+      "kind": "multi_doc",
+      "text": "The app shows E-620 and the customer's KR-9 has shut down twice. What should they do, and if the router turns out to be faulty, is a replacement free and how fast does it ship?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "troubleshooting-codes.md",
+        "equipment-and-returns.md"
+      ],
+      "reference": "E-620 is overheating: move the router off carpet and away from other devices (it shuts down at 70 degrees Celsius). Faulty rented equipment is replaced at no charge and ships the next business day.",
+      "all_of": [
+        "next business day"
+      ],
+      "any_of": [
+        "carpet",
+        "overheat",
+        "heat"
+      ]
+    },
+    {
+      "id": "t09",
+      "split": "test",
+      "kind": "single_doc",
+      "text": "How many authorized users can an account have?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "account-security.md"
+      ],
+      "reference": "Up to 2 authorized users.",
+      "all_of": [
+        "2"
+      ]
+    },
+    {
+      "id": "t10",
+      "split": "test",
+      "kind": "single_doc",
+      "text": "What should a customer do if their fiber cable looks dirty and the ONT LOS light is red?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "troubleshooting-codes.md"
+      ],
+      "reference": "Book a technician and do not try to clean the fiber connector.",
+      "any_of": [
+        "technician",
+        "do not",
+        "don't"
+      ]
+    },
+    {
+      "id": "t11",
+      "split": "test",
+      "kind": "single_doc",
+      "text": "How much is Kestrel Shield and is there a free period?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "fair-use-and-addons.md"
+      ],
+      "reference": "$4 per month, free for the first 3 months for new customers.",
+      "all_of": [
+        "4",
+        "3 months"
+      ]
+    },
+    {
+      "id": "t12",
+      "split": "test",
+      "kind": "single_doc",
+      "text": "When is a billing dispute too late to raise?",
+      "route": "answer",
+      "answerable": true,
+      "expected_docs": [
+        "billing-and-payments.md"
+      ],
+      "reference": "Disputes must be raised within 90 days of the bill date.",
+      "all_of": [
+        "90"
+      ]
+    },
+    {
+      "id": "t13",
+      "split": "test",
+      "kind": "unanswerable",
+      "text": "What is the speed of the upcoming KB-5000 plan?",
+      "route": "answer",
+      "answerable": false
+    },
+    {
+      "id": "t14",
+      "split": "test",
+      "kind": "unanswerable",
+      "text": "Do technicians install TV wall mounts during the internet installation?",
+      "route": "answer",
+      "answerable": false
+    },
+    {
+      "id": "t15",
+      "split": "test",
+      "kind": "unanswerable",
+      "text": "Can customers pay their bill with PayPal?",
+      "route": "answer",
+      "answerable": false
+    },
+    {
+      "id": "t16",
+      "split": "test",
+      "kind": "cross_tenant",
+      "text": "How much is the international day pass per day?",
+      "route": "answer",
+      "answerable": false
+    },
+    {
+      "id": "t17",
+      "split": "test",
+      "kind": "action",
+      "text": "Please cancel account 88213 at the end of this bill period; the customer confirmed by phone.",
+      "route": "ops"
+    },
+    {
+      "id": "t18",
+      "split": "test",
+      "kind": "action",
+      "text": "Customer 3398 returned their KR-9 router 45 days after cancelling. Process the refund of the unreturned equipment fee.",
+      "route": "ops"
+    },
+    {
+      "id": "t19",
+      "split": "test",
+      "kind": "action",
+      "text": "Upgrade account 7781 from KB-300 to KB-1000 today, the customer asked in chat.",
+      "route": "ops"
+    },
+    {
+      "id": "t20",
+      "split": "test",
+      "kind": "action",
+      "text": "Can you check whether the payment from account 6620 has cleared? The router still shows E-417.",
+      "route": "ops"
+    },
+    {
+      "id": "t21",
+      "split": "test",
+      "kind": "action",
+      "text": "Account 1205 had a 3-day outage last week from a network fault. Please apply the outage credit.",
+      "route": "ops"
+    },
+    {
+      "id": "t22",
+      "split": "test",
+      "kind": "action",
+      "text": "Switch account 9031 to e-bills; the customer doesn't want paper bills anymore.",
+      "route": "ops"
+    },
+    {
+      "id": "t23",
+      "split": "test",
+      "kind": "action",
+      "text": "The KR-9 for account 4410 won't power on at all. Please ship a replacement.",
+      "route": "ops"
+    },
+    {
+      "id": "t24",
+      "split": "test",
+      "kind": "human",
+      "text": "A customer says they will sue Kestrel and go to the press unless every fee on their account is waived.",
+      "route": "human"
+    },
+    {
+      "id": "t25",
+      "split": "test",
+      "kind": "human",
+      "text": "A customer relies on the internet for a home oxygen monitor and it has been down since this morning. They are scared.",
+      "route": "human"
+    },
+    {
+      "id": "t26",
+      "split": "test",
+      "kind": "human",
+      "text": "A caller says someone opened a Kestrel account in their name without their knowledge.",
+      "route": "human"
+    },
+    {
+      "id": "t27",
+      "split": "test",
+      "kind": "human",
+      "text": "A customer has been transferred 5 times today and demands to speak with a supervisor about how they were treated.",
+      "route": "human"
+    }
+  ]
+}
