@@ -406,10 +406,13 @@ Short notes on why things are the way they are. Newest at the bottom.
     approved: `/approvals` shows the draft in an editable box, `decisions.edited_reply` keeps it
     (migration 20261203100000, RLS 40/40 twice), and the Ops HTTP API refuses an edit without one.
     Re-run: 6/6 cases, 16/16 checks (new: the customer gets the approver's reply), $0.0125.
+  - On a plain approve the draft is sent as written, and drafts for paused refunds said "paused
+    for approval, not sent yet". The Ops agent and its critic are now told the reply goes out only
+    after the action runs, so it describes the outcome. Re-run: 6/6, 17/17 (new: the reply sent
+    after approval does not say it is waiting); Ops CI gate 12/12 correct, 0 wrong.
 - **Open:**
-  - On a plain approve, the draft is sent as written, and drafts for paused refunds say "paused
-    for approval, not sent yet". The approver should be able to edit the reply on approve too, or
-    the agent should draft the reply for after approval.
+  - The approver cannot edit the reply on a plain approve (only with an edit). Worth adding if
+    pilot approvers keep fixing replies, since those edits are preference data.
   - The Ops agent's own dashboard can still edit without a reply (the draft is kept there).
   - One run per case, one tenant, local only. The Ops world (Brightcart) is not the eval world
     (Kestrel broadband).

@@ -13,6 +13,7 @@ Writes docs/eval-week6-ops.md. Costs money (Anthropic): roughly $0.01-0.03 per O
 import argparse
 import datetime as dt
 import json
+import re
 import time
 from pathlib import Path
 
@@ -145,6 +146,10 @@ def main():
                     checks.append((f"{case['id']} the refund ran, for ${want}",
                                    bool((row.get("ops") or {}).get("executed"))
                                    and (final.get("args") or {}).get("amount") == want))
+                if case["decide"] == "approve":
+                    sent = (row.get("ops") or {}).get("reply_text") or ""
+                    checks.append((f"{case['id']} the reply sent after approval does not say it is still waiting",
+                                   bool(sent) and not re.search(r"paus|pending|waiting for|awaiting", sent, re.I)))
                 if case["decide"] == "edit":
                     checks.append((f"{case['id']} the customer gets the approver's reply, not the draft",
                                    (row.get("ops") or {}).get("reply_text") == body["edited_reply"]))
