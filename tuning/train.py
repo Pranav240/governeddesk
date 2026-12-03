@@ -57,8 +57,8 @@ def generate(model, tok, rows, max_new_tokens) -> list[dict]:
 
 
 @torch.no_grad()
-def reply_logprob(model, tok, prompt, reply) -> float:
-    """Sum of the log-probabilities of the reply tokens after the prompt."""
+def reply_logprob(model, tok, prompt, reply) -> tuple[float, int]:
+    """Sum of the log-probabilities of the reply tokens after the prompt, and how many tokens."""
     p = tok.apply_chat_template(prompt, add_generation_prompt=True, return_tensors="pt", return_dict=True)
     full = tok.apply_chat_template(prompt + [{"role": "assistant", "content": reply}], return_tensors="pt",
                                    return_dict=True)
@@ -66,14 +66,23 @@ def reply_logprob(model, tok, prompt, reply) -> float:
     n_prompt = p["input_ids"].shape[1]
     logits = model(input_ids=ids).logits[0, :-1].float()
     logp = torch.log_softmax(logits, -1).gather(1, ids[0, 1:].unsqueeze(1)).squeeze(1)
-    return logp[n_prompt - 1:].sum().item()
+    reply_logp = logp[n_prompt - 1:]
+    return reply_logp.sum().item(), reply_logp.numel()
 
 
-def preference_accuracy(model, tok, rows) -> float:
+def preference(model, tok, rows) -> dict:
+    """accuracy: share of pairs where the chosen reply has the higher total log-probability.
+    accuracy_per_token: the same on the mean per token (a longer reply is not penalised for length).
+    mean_margin: average (chosen - rejected) total log-probability; still moves when accuracy is at 1.0."""
     model.eval()
-    wins = sum(reply_logprob(model, tok, r["prompt"], r["chosen"])
-               > reply_logprob(model, tok, r["prompt"], r["rejected"]) for r in rows)
-    return round(wins / len(rows), 3)
+    total, per_token, margins = 0, 0, []
+    for r in rows:
+        (c, nc), (j, nj) = (reply_logprob(model, tok, r["prompt"], r[k]) for k in ("chosen", "rejected"))
+        total += c > j
+        per_token += c / nc > j / nj
+        margins.append(c - j)
+    return {"accuracy": round(total / len(rows), 3), "accuracy_per_token": round(per_token / len(rows), 3),
+            "mean_margin": round(sum(margins) / len(margins), 2)}
 
 
 def stage(name, model, tok, test, out, metrics, max_new_tokens):
@@ -81,7 +90,7 @@ def stage(name, model, tok, test, out, metrics, max_new_tokens):
     replies = generate(model, tok, test, max_new_tokens)
     (out / f"{name}.jsonl").write_text("".join(json.dumps(x) + "\n" for x in replies), encoding="utf-8")
     metrics[name] = {"generate_s": round(time.time() - t0, 1),
-                     "test_preference_accuracy": preference_accuracy(model, tok, test)}
+                     "test_preference": preference(model, tok, test)}
     print(name, metrics[name], flush=True)
 
 
