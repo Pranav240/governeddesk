@@ -65,6 +65,10 @@ Every tool needs a real job and a measured result, or it does not go on the resu
   `webhooks/` Node webhook receiver on 127.0.0.1:8200 (`npm test`), web pages `/assist` and `/approvals`.
   End-to-end: `api/eval/ops_e2e.py` (needs the Ops agent stack running; its mock shop also uses port 8000,
   so run this API on 8010 and the web app with `NEXT_PUBLIC_API_URL=http://localhost:8010`).
+- Week 7: `api/tune/` (synthetic pairs `build_data.py`, rule checks `checks.py`, scorer `eval_replies.py`,
+  real-decision export `export_decisions.py`, one company per file). `tuning/` is its own uv project:
+  `train.py` (SFT then DPO, LoRA) runs on a free Kaggle T4 via `governeddesk_tuning.ipynb`; data in
+  `tuning/data` (synthetic, test seen), results in `tuning/results` (`tuning/README.md`).
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

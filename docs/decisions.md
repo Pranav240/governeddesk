@@ -416,3 +416,42 @@ Short notes on why things are the way they are. Newest at the bottom.
   - The Ops agent's own dashboard can still edit without a reply (the draft is kept there).
   - One run per case, one tenant, local only. The Ops world (Brightcart) is not the eval world
     (Kestrel broadband).
+
+## 19. Week 7: tuning a 0.5B reply writer; SFT nearly matches Haiku on rule checks, DPO made it worse; keep Haiku
+
+- **Job:** write the customer reply for an order action, the text an approver approves or edits.
+  The approvers' edits are the preference data this was built for (chosen = approved reply,
+  rejected = draft; `api/tune/export_decisions.py`, one company per file so no company's text
+  trains on another's). There are no real approvers yet, so the data is **synthetic** and labelled so.
+- **Design:** Haiku wrote a correct reply and a copy with one planted flaw for 214 Brightcart
+  scenarios. Code (`api/tune/checks.py`) checks the facts: amount, order ID, timeline, no "still
+  waiting", no overpromise, no claimed action that did not happen. A pair is kept only if the
+  checks agree with its labels: 211 pairs, split by customer (train 147, dev 20, test 44).
+  Qwen2.5-0.5B-Instruct, LoRA, SFT on the correct replies, then DPO on the pairs; free Kaggle T4.
+- **Results** (44 test replies, `docs/eval-week7-tuning.md`):
+
+  | | rule checks | median length | cost |
+  |---|---|---|---|
+  | Haiku 5.5 | 44/44 | 476 | $0.009 for 44 |
+  | Qwen 0.5B base | 26/44 | 208 | $0 |
+  | + SFT (112 s) | 43/44 | 420 | $0 |
+  | + SFT + DPO (233 s) | 40/44 | 219 | $0 |
+
+- **Why DPO lost:** the flawed reply was longer in 34/44 test pairs (118/147 in train). DPO
+  learned "shorter" as much as "correct": replies halved, and it wrote "a refund of $0.00".
+  Preference accuracy was already 1.0 for the base model, so it could not show this; only the
+  rule checks on generated replies did. A fix would be flaws that keep the length, or a length
+  penalty; not done, because the test set is now seen and SFT already sits at the ceiling.
+- **Decision:** keep Haiku as the reply writer. The tuned model nearly matches it, but on checks
+  that Haiku's own data defines, and Haiku costs about $0.0002 a reply. The tuned model is
+  evidence that the pipeline works, not a replacement.
+- **Weak points:**
+  - Circular: Haiku wrote the good replies, the flaws and the test; the checks came from the same
+    author. 44/44 for Haiku is expected, not proof.
+  - 44 test rows, one seed, one run: one row is 2.3 points. The SFT-vs-DPO gap (3 rows) is small.
+  - Rule checks see facts, not tone or helpfulness.
+  - Kaggle used its own torch (2.11); the free GPU run is not bit-for-bit repeatable.
+- **Bug found:** the amount check read `$1100.00` as `$110`. Fixed with a test (DPO 39 -> 40, no
+  training labels changed).
+- **Open:** tune on real approver edits once a pilot produces them (week 8); re-run DPO with
+  length-matched flaws on a fresh test set.
