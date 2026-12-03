@@ -1,16 +1,15 @@
 {
-  "note": "SYNTHETIC week 5 set for GovernedDesk agents. Same documents as week 4 (api/eval/week4/docs); requests are new. Written as messages from support staff of company A (Kestrel Broadband). route: answer (a policy question, answered from the documents, or refused if they do not cover it), ops (needs an action or a lookup on a specific account or order: goes to the Ops Automation Agent), human (complaints, threats, safety, fraud, or credits above policy limits). Route labels are the author's judgment. split=dev is for building and tuning; split=test is held out. Grading for answers: every all_of string and one any_of string in the answer, and the cited chunks must come from every expected_docs file (multi_doc) or the one file (single_doc).",
+  "note": "SYNTHETIC week 5 set for GovernedDesk agents. Same documents as week 4 (api/eval/week4/docs); requests are new. Written as messages from support staff of company A (Kestrel Broadband). route: answer (a policy question, answered from the documents, or refused if they do not cover it), ops (needs an action or a lookup on a specific account or order: goes to the Ops Automation Agent), human (complaints, threats, safety, fraud, or credits above policy limits). Route labels are the author's judgment. split=dev is for building and tuning; split=test is held out. Grading for answers: every all_of string and one any_of string in the answer, and the cited chunks must come from every expected_docs file (multi_doc) or the one file (single_doc). expected_doc_sets, where present, lists alternative document sets that each fully answer the request (cites are correct if any one set is cited). Labels d01 and t07 were corrected by reading the documents before any test run: billing alone answers d01; moving-service alone answers t07.",
   "requests": [
     {
       "id": "d01",
       "split": "dev",
-      "kind": "multi_doc",
+      "kind": "single_doc",
       "text": "A customer paid their overdue balance an hour ago but the router still shows E-417. When will service come back, and is there a fee?",
       "route": "answer",
       "answerable": true,
       "expected_docs": [
-        "billing-and-payments.md",
-        "troubleshooting-codes.md"
+        "billing-and-payments.md"
       ],
       "reference": "E-417 means restricted for billing. After paying the full past-due balance, service is restored within 2 hours and a $25 reconnection fee is added (waived once every 12 months).",
       "all_of": [
@@ -296,6 +295,15 @@
         "proof",
         "lease",
         "utility bill"
+      ],
+      "expected_doc_sets": [
+        [
+          "contracts-and-cancellation.md",
+          "equipment-and-returns.md"
+        ],
+        [
+          "moving-service.md"
+        ]
       ]
     },
     {
