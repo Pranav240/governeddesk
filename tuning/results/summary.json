@@ -1,4 +1,11 @@
 {
+  "_meta": {
+    "haiku": {
+      "model": "anthropic/claude-haiku-5-5",
+      "cost_usd": 0.0092,
+      "median_s": 1.74
+    }
+  },
   "reference chosen": {
     "n": 44,
     "missing": 0,
@@ -47,13 +54,6 @@
       "status": "0/14"
     }
   },
-  "_meta": {
-    "haiku": {
-      "model": "anthropic/claude-haiku-5-5",
-      "cost_usd": 0.0092,
-      "median_s": 1.74
-    }
-  },
   "haiku-test": {
     "n": 44,
     "missing": 0,
@@ -75,6 +75,78 @@
       "refund_damaged": "8/8",
       "refusal_not_returnable": "2/2",
       "refusal_window": "7/7",
+      "status": "14/14"
+    }
+  },
+  "base": {
+    "n": 44,
+    "missing": 0,
+    "pass": 26,
+    "pass_rate": 0.591,
+    "checks": {
+      "amounts_allowed": "43/44",
+      "no_false_action": "19/21",
+      "no_overpromise": "43/44",
+      "no_waiting": "44/44",
+      "not_empty": "44/44",
+      "order_id": "36/44",
+      "states_amount": "13/21",
+      "timeline": "44/44"
+    },
+    "by_kind": {
+      "cancel": "5/5",
+      "refund_change_of_mind": "4/8",
+      "refund_damaged": "3/8",
+      "refusal_not_returnable": "0/2",
+      "refusal_window": "2/7",
+      "status": "12/14"
+    }
+  },
+  "sft": {
+    "n": 44,
+    "missing": 0,
+    "pass": 43,
+    "pass_rate": 0.977,
+    "checks": {
+      "amounts_allowed": "44/44",
+      "no_false_action": "20/21",
+      "no_overpromise": "44/44",
+      "no_waiting": "44/44",
+      "not_empty": "44/44",
+      "order_id": "44/44",
+      "states_amount": "21/21",
+      "timeline": "44/44"
+    },
+    "by_kind": {
+      "cancel": "5/5",
+      "refund_change_of_mind": "8/8",
+      "refund_damaged": "8/8",
+      "refusal_not_returnable": "2/2",
+      "refusal_window": "6/7",
+      "status": "14/14"
+    }
+  },
+  "dpo": {
+    "n": 44,
+    "missing": 0,
+    "pass": 40,
+    "pass_rate": 0.909,
+    "checks": {
+      "amounts_allowed": "41/44",
+      "no_false_action": "20/21",
+      "no_overpromise": "44/44",
+      "no_waiting": "44/44",
+      "not_empty": "44/44",
+      "order_id": "43/44",
+      "states_amount": "21/21",
+      "timeline": "44/44"
+    },
+    "by_kind": {
+      "cancel": "5/5",
+      "refund_change_of_mind": "7/8",
+      "refund_damaged": "7/8",
+      "refusal_not_returnable": "2/2",
+      "refusal_window": "5/7",
       "status": "14/14"
     }
   }

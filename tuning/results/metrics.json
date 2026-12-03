@@ -1,0 +1,88 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "seed": 7,
+  "rows": {
+    "train": 147,
+    "dev": 20,
+    "test": 44
+  },
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.23.0",
+    "trl": "1.18.1",
+    "peft": "0.21.3",
+    "datasets": "5.2.0",
+    "python": "3.13.16"
+  },
+  "device": "Tesla T4",
+  "base": {
+    "generate_s": 121.9,
+    "test_preference": {
+      "accuracy": 1.0,
+      "accuracy_per_token": 1.0,
+      "mean_margin": 36.6
+    }
+  },
+  "sft_train": {
+    "seconds": 111.8,
+    "dev_loss": [
+      0.5831300020217896,
+      0.48843127489089966
+    ]
+  },
+  "sft": {
+    "generate_s": 221.5,
+    "test_preference": {
+      "accuracy": 1.0,
+      "accuracy_per_token": 1.0,
+      "mean_margin": 44.21
+    }
+  },
+  "dpo_train": {
+    "seconds": 233.0,
+    "dev": [
+      {
+        "eval_loss": 0.005808018147945404,
+        "eval_runtime": 6.0761,
+        "eval_samples_per_second": 3.292,
+        "eval_steps_per_second": 1.646,
+        "eval_entropy": 0.189827299118042,
+        "eval_num_tokens": 257378.0,
+        "eval_logits/chosen": -2.5305858405644988,
+        "eval_logits/rejected": -2.522437122802594,
+        "eval_mean_token_accuracy": 0.7724720060825347,
+        "eval_rewards/chosen": -15.787124633789062,
+        "eval_rewards/rejected": -27.111514472961424,
+        "eval_rewards/accuracies": 1.0,
+        "eval_rewards/margins": 11.32439045906067,
+        "eval_logps/chosen": -208.07720031738282,
+        "eval_logps/rejected": -361.4278228759766
+      },
+      {
+        "eval_loss": 0.0015066948253661394,
+        "eval_runtime": 6.0678,
+        "eval_samples_per_second": 3.296,
+        "eval_steps_per_second": 1.648,
+        "eval_entropy": 0.17658789977431297,
+        "eval_num_tokens": 514756.0,
+        "eval_logits/chosen": -2.4623871034717597,
+        "eval_logits/rejected": -2.454329905788735,
+        "eval_mean_token_accuracy": 0.7649628162384033,
+        "eval_rewards/chosen": -17.139244174957277,
+        "eval_rewards/rejected": -29.436383628845213,
+        "eval_rewards/accuracies": 1.0,
+        "eval_rewards/margins": 12.297138881683349,
+        "eval_logps/chosen": -221.59839782714843,
+        "eval_logps/rejected": -384.6765075683594
+      }
+    ]
+  },
+  "dpo": {
+    "generate_s": 134.4,
+    "test_preference": {
+      "accuracy": 1.0,
+      "accuracy_per_token": 1.0,
+      "mean_margin": 181.78
+    }
+  }
+}

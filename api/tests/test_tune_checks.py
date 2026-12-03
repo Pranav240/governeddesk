@@ -53,6 +53,15 @@ def test_dropped_good_replies_from_the_first_build_now_pass():
                         "and the refund amount was $220.00.", refunded))
 
 
+def test_amounts_over_999_read_with_or_without_a_comma():
+    from tune.checks import amounts
+
+    assert amounts("Your total is $1100.00. A $1,100.00 order, $ 45 and $20.5 back.") == {1100.0, 45.0, 20.5}
+    status = {**FACTS, "kind": "status", "amount": None, "no_action": True, "allowed_amounts": [450.0, 1100.0]}
+    assert check("Order ORD-1001 was delivered. Your total for this order is $1100.00.", status)["amounts_allowed"]
+    assert not check("Order ORD-1001 was delivered. Your total for this order is $1150.00.", status)["amounts_allowed"]
+
+
 def test_negated_overpromise_passes_but_a_real_one_fails():
     assert check(GOOD + " We can't offer store credit.", FACTS)["no_overpromise"]
     assert not check(GOOD + " We'll also add store credit.", FACTS)["no_overpromise"]

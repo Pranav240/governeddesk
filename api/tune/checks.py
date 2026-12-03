@@ -19,7 +19,8 @@ OVERPROMISE = re.compile(r"store credit|compensation|goodwill|bank (account|tran
 GIFT_CARD = re.compile(r"gift card", re.I)
 DAY_RANGE = re.compile(r"(\d+)\s*(?:-|–|to)\s*(\d+)\s+business days", re.I)
 NEGATION = re.compile(r"\b(no|not|never|cannot|unable)\b|n't\b", re.I)
-AMOUNT = re.compile(r"\$\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?)")
+# "$1,100.00" or "$1100.00" (the first form needs at least one comma group, else "$1100" read as "$110").
+AMOUNT = re.compile(r"\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)")
 OK_RANGES = {("5", "10"), ("3", "5")}  # refunds reach the card; standard shipping (POL-001, POL-013)
 
 
