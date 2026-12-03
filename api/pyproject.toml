@@ -10,6 +10,7 @@ dependencies = [
     "httpx>=0.28",
     "langchain-text-splitters>=1.2.0",
     "litellm==1.108.10",
+    "nemoguardrails==0.25.0",
     "pypdf>=7.2.0",
     "python-docx>=1.2.0",
     "supabase>=2.34.1",
@@ -21,7 +22,6 @@ dev = [
     "pytest>=9.2.0",
 ]
 eval = [
-    "nemoguardrails==0.25.0",
     "openai-agents[litellm]==0.25.0",
     "pinecone==10.3.0",
     "ragas==0.4.4",

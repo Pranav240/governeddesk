@@ -1,10 +1,15 @@
-"""GovernedDesk API: ingestion and cited answers (week 2)."""
+"""GovernedDesk API: ingestion and cited answers (week 2), agent search (week 5),
+the staff assistant and approval decisions (week 6)."""
+
+from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from . import assist
 from .answer import answer_question, candidates
+from .ops_client import OpsUnavailable
 from .config import get_settings
 from .ingest import ingest_document
 from .supa import AuthUnavailable, first_row, user_client, user_id_from_token
@@ -99,3 +104,49 @@ def search_policy(body: SearchRequest, caller: Caller = Depends(current_user)) -
             for r in rows
         ]
     }
+
+
+class AssistRequest(BaseModel):
+    company_id: str
+    text: str = Field(min_length=3, max_length=4000)
+    customer_email: str | None = Field(default=None, max_length=320, pattern=r"^[^@\s]+@[^@\s]+$")
+
+
+@app.post("/assist")
+def assist_route(body: AssistRequest, caller: Caller = Depends(current_user)) -> dict:
+    """Week 6: the agent answers, sends to the Ops agent, or hands to a human. Stored for the team."""
+    if not assist.role_in(caller.token, caller.user_id, body.company_id):
+        raise HTTPException(404, "Company not found.")
+    email = (body.customer_email or "").strip() or None
+    return assist.handle(caller.token, caller.user_id, body.company_id, body.text.strip(), email)
+
+
+def _own_request(caller: Caller, request_id: str) -> dict:
+    row = first_row(user_client(caller.token).table("assist_requests").select("*").eq("id", request_id)
+                    .maybe_single().execute())
+    if not row:
+        raise HTTPException(404, "Request not found.")
+    return row
+
+
+@app.post("/requests/{request_id}/refresh")
+def refresh_request(request_id: str, caller: Caller = Depends(current_user)) -> dict:
+    """Read the Ops run again (fallback if a webhook was missed). Any member may refresh."""
+    try:
+        return assist.refresh(_own_request(caller, request_id))
+    except OpsUnavailable as e:
+        raise HTTPException(502, f"Could not reach the Ops agent ({e}).") from e
+
+
+class DecisionRequest(BaseModel):
+    decision: Literal["approve", "edit", "reject"]
+    edited_args: dict | None = None
+    note: str | None = Field(default=None, max_length=1000)
+
+
+@app.post("/requests/{request_id}/decision")
+def decide_request(request_id: str, body: DecisionRequest, caller: Caller = Depends(current_user)) -> dict:
+    try:
+        return assist.decide(caller.token, caller.user_id, request_id, body.decision, body.edited_args, body.note)
+    except assist.DecisionError as e:
+        raise HTTPException(e.status, str(e)) from e

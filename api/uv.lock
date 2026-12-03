@@ -946,6 +946,7 @@ dependencies = [
     { name = "httpx" },
     { name = "langchain-text-splitters" },
     { name = "litellm" },
+    { name = "nemoguardrails" },
     { name = "pypdf" },
     { name = "python-docx" },
     { name = "supabase" },
@@ -957,7 +958,6 @@ dev = [
     { name = "pytest" },
 ]
 eval = [
-    { name = "nemoguardrails" },
     { name = "openai-agents", extra = ["litellm"] },
     { name = "pinecone" },
     { name = "ragas" },
@@ -970,6 +970,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28" },
     { name = "langchain-text-splitters", specifier = ">=1.2.0" },
     { name = "litellm", specifier = "==1.108.10" },
+    { name = "nemoguardrails", specifier = "==0.25.0" },
     { name = "pypdf", specifier = ">=7.2.0" },
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "supabase", specifier = ">=2.34.1" },
@@ -979,7 +980,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.2.0" }]
 eval = [
-    { name = "nemoguardrails", specifier = "==0.25.0" },
     { name = "openai-agents", extras = ["litellm"], specifier = "==0.25.0" },
     { name = "pinecone", specifier = "==10.3.0" },
     { name = "ragas", specifier = "==0.4.4" },

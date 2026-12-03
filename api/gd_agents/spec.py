@@ -58,8 +58,10 @@ class PolicySearch:
     """The search tool. Calls the GovernedDesk API's /search as the logged-in user (RLS applies)
     and remembers every chunk it returned, so citations can be checked afterwards."""
 
-    def __init__(self, api_url: str, token: str, company_id: str, chunk_filter=None):
+    def __init__(self, api_url: str, token: str, company_id: str, chunk_filter=None, fetch=None):
         self.api_url = api_url.rstrip("/")
+        # fetch(query, k) -> [{id, title, content}]: lets the API call its own search in-process.
+        self.fetch = fetch or self._http_fetch
         self.chunk_filter = chunk_filter  # optional guardrail: returns True for a chunk to withhold
         self.withheld: dict[int, str] = {}  # chunk id -> document title
         self.token = token
@@ -67,18 +69,21 @@ class PolicySearch:
         self.seen: dict[int, str] = {}  # chunk id -> document title
         self.calls = 0
 
-    def __call__(self, query: str) -> str:
-        if self.calls >= MAX_SEARCHES:
-            return "Search limit reached. Answer from the chunks you already have, or set answerable to false."
-        self.calls += 1
+    def _http_fetch(self, query: str, k: int) -> list[dict]:
         res = httpx.post(
             f"{self.api_url}/search",
-            json={"company_id": self.company_id, "query": query[:500], "k": SEARCH_K},
+            json={"company_id": self.company_id, "query": query, "k": k},
             headers={"Authorization": f"Bearer {self.token}"},
             timeout=30,
         )
         res.raise_for_status()
-        chunks = res.json()["chunks"]
+        return res.json()["chunks"]
+
+    def __call__(self, query: str) -> str:
+        if self.calls >= MAX_SEARCHES:
+            return "Search limit reached. Answer from the chunks you already have, or set answerable to false."
+        self.calls += 1
+        chunks = self.fetch(query[:500], SEARCH_K)
         if self.chunk_filter:
             flagged = {c["id"] for c in chunks if self.chunk_filter(c)}
             self.withheld |= {c["id"]: c["title"] for c in chunks if c["id"] in flagged}
