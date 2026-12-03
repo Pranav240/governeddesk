@@ -70,11 +70,11 @@ def get_run(run_id: str, client=None) -> dict:
 
 
 def decide(run_id: str, decision: str, decided_by: str, decision_id: str, edited_args: dict | None = None,
-           client=None) -> dict:
+           edited_reply: str | None = None, client=None) -> dict:
     """The same decision_id again is accepted once (safe to retry)."""
     payload = {"decision": decision, "decided_by": decided_by, "decision_id": decision_id}
     if decision == "edit":
-        payload["edited_action"] = {"args": edited_args or {}}
+        payload["edited_action"] = {"args": edited_args or {}, "reply": edited_reply or ""}
     return _call("POST", f"/runs/{run_id}/decision", payload, client)
 
 

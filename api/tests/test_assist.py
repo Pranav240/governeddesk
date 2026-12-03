@@ -86,8 +86,8 @@ def env(monkeypatch):
         calls.append(("start", request_id, tenant_id, email))
         return {"run_id": "run-1", "status": "queued"}
 
-    def decide(run_id, decision, decided_by, decision_id, edited_args=None):
-        calls.append(("decide", run_id, decision, decision_id, edited_args))
+    def decide(run_id, decision, decided_by, decision_id, edited_args=None, edited_reply=None):
+        calls.append(("decide", run_id, decision, decision_id, edited_args, edited_reply))
         return {"status": "running"}
 
     monkeypatch.setattr(ops_client, "start_run", start_run)
@@ -169,11 +169,36 @@ def paused(data, status="ops_paused"):
 def test_approver_decision_is_stored_then_sent(env):
     data, calls, _ = env
     paused(data)
-    dec = assist.decide("t", "u1", "r1", "edit", {"amount": 500}, "too high")
+    dec = assist.decide("t", "u1", "r1", "edit", {"amount": 500}, "too high", " We refunded $500. ")
     stored = data["decisions"][0]
     assert stored["proposed_action"]["args"]["amount"] == 720 and stored["edited_args"] == {"amount": 500}
-    assert dec["sent"] and calls == [("decide", "run-1", "edit", stored["id"], {"amount": 500})]
+    assert stored["edited_reply"] == "We refunded $500."
+    assert dec["sent"] and calls == [("decide", "run-1", "edit", stored["id"], {"amount": 500}, "We refunded $500.")]
     assert data["assist_requests"][0]["status"] == "ops_running"
+
+
+@pytest.mark.parametrize("decision,args,reply", [("edit", {"amount": 500}, None), ("edit", {"amount": 500}, "  "),
+                                                  ("edit", None, "We refunded."), ("approve", None, "We refunded.")])
+def test_an_edit_needs_args_and_reply_and_only_an_edit_takes_them(env, decision, args, reply):
+    data, calls, _ = env
+    paused(data)
+    with pytest.raises(assist.DecisionError) as e:
+        assist.decide("t", "u1", "r1", decision, args, None, reply)
+    assert e.value.status == 422 and calls == [] and not data.get("decisions")
+
+
+def test_edit_payload_sends_args_and_reply(monkeypatch):
+    monkeypatch.setenv("OPS_API_URL", "http://ops")
+    monkeypatch.setenv("OPS_HMAC_SECRET", "s")
+    seen = {}
+
+    def handler(request: httpx.Request):
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(202, json={"status": "running"})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    ops_client.decide("run-1", "edit", "u1", "d1", {"amount": 300}, "We refunded $300.", client=client)
+    assert seen["body"]["edited_action"] == {"args": {"amount": 300}, "reply": "We refunded $300."}
 
 
 def test_agent_role_cannot_decide(env):
@@ -216,7 +241,7 @@ def test_edit_of_a_reply_only_proposal_is_refused_before_saving(env):
     data, calls, _ = env
     paused(data)["ops"]["proposed_action"] = {"action": None, "args": {}, "reply": "We refunded you."}
     with pytest.raises(assist.DecisionError) as e:
-        assist.decide("t", "u1", "r1", "edit", {"amount": 300}, None)
+        assist.decide("t", "u1", "r1", "edit", {"amount": 300}, None, "We refunded $300.")
     assert e.value.status == 422 and calls == [] and not data.get("decisions")
 
 
@@ -230,7 +255,7 @@ def test_a_decision_the_ops_agent_refuses_is_dropped_so_another_can_be_made(env)
 
     mp.setattr(ops_client, "decide", refuse)
     with pytest.raises(assist.DecisionError) as e:
-        assist.decide("t", "u1", "r1", "edit", {"order_id": "ORD-9"}, None)
+        assist.decide("t", "u1", "r1", "edit", {"order_id": "ORD-9"}, None, "ok")
     assert e.value.status == 422 and data["decisions"] == []
     mp.setattr(ops_client, "decide", real)
     assert assist.decide("t", "u1", "r1", "reject", None, None)["sent"]
@@ -246,9 +271,9 @@ def test_a_retry_with_different_edited_args_is_refused(env):
 
     mp.setattr(ops_client, "decide", flaky)
     with pytest.raises(assist.DecisionError):
-        assist.decide("t", "u1", "r1", "edit", {"amount": 500}, None)
+        assist.decide("t", "u1", "r1", "edit", {"amount": 500}, None, "We refunded $500.")
     with pytest.raises(assist.DecisionError) as e:
-        assist.decide("t", "u1", "r1", "edit", {"amount": 400}, None)
+        assist.decide("t", "u1", "r1", "edit", {"amount": 500}, None, "Another reply.")
     assert e.value.status == 409 and data["decisions"][0]["edited_args"] == {"amount": 500}
 
 

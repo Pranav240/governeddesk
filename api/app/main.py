@@ -141,12 +141,14 @@ def refresh_request(request_id: str, caller: Caller = Depends(current_user)) -> 
 class DecisionRequest(BaseModel):
     decision: Literal["approve", "edit", "reject"]
     edited_args: dict | None = None
+    edited_reply: str | None = Field(default=None, max_length=4000)  # edit: the reply the customer gets
     note: str | None = Field(default=None, max_length=1000)
 
 
 @app.post("/requests/{request_id}/decision")
 def decide_request(request_id: str, body: DecisionRequest, caller: Caller = Depends(current_user)) -> dict:
     try:
-        return assist.decide(caller.token, caller.user_id, request_id, body.decision, body.edited_args, body.note)
+        return assist.decide(caller.token, caller.user_id, request_id, body.decision, body.edited_args, body.note,
+                             body.edited_reply)
     except assist.DecisionError as e:
         raise HTTPException(e.status, str(e)) from e

@@ -144,7 +144,7 @@ class DecisionError(Exception):
 
 
 def decide(token: str, user_id: str, request_id: str, decision: str, edited_args: dict | None,
-           note: str | None) -> dict:
+           note: str | None, edited_reply: str | None = None) -> dict:
     """An approver's decision on a paused Ops run: stored first (the training record), then sent."""
     req = first_row(user_client(token).table("assist_requests").select("*").eq("id", request_id)
                     .maybe_single().execute())  # RLS: only members see it
@@ -152,13 +152,16 @@ def decide(token: str, user_id: str, request_id: str, decision: str, edited_args
         raise DecisionError(404, "Request not found.")
     if role_in(token, user_id, req["company_id"]) not in DECIDERS:
         raise DecisionError(403, "Only admins and approvers can decide.")
-    if (decision == "edit") != (edited_args is not None):
-        raise DecisionError(422, "An edit needs edited_args; approve and reject take none.")
+    edited_reply = (edited_reply or "").strip() or None
+    is_edit = decision == "edit"
+    if is_edit != (edited_args is not None) or is_edit != (edited_reply is not None):
+        raise DecisionError(422, "An edit needs edited_args and edited_reply; approve and reject take neither.")
     db = admin_client()
     existing = first_row(db.table("decisions").select("*").eq("ops_run_id", req["ops_run_id"] or "")
                          .maybe_single().execute())
     if existing:
-        if (existing["decision"], existing["decided_by"], existing["edited_args"]) != (decision, user_id, edited_args):
+        same = (existing["decision"], existing["decided_by"], existing["edited_args"], existing.get("edited_reply"))
+        if same != (decision, user_id, edited_args, edited_reply):
             raise DecisionError(409, "This run already has a different decision.")
         dec = existing  # retry of the same decision: resend it with the same id
     else:
@@ -169,10 +172,11 @@ def decide(token: str, user_id: str, request_id: str, decision: str, edited_args
         dec = db.table("decisions").insert({
             "request_id": req["id"], "company_id": req["company_id"], "ops_run_id": req["ops_run_id"],
             "decision": decision, "proposed_action": req["ops"]["proposed_action"], "edited_args": edited_args,
+            "edited_reply": edited_reply,
             "note": note, "decided_by": user_id,
         }).execute().data[0]
     try:
-        ops_client.decide(req["ops_run_id"], decision, user_id, dec["id"], edited_args)
+        ops_client.decide(req["ops_run_id"], decision, user_id, dec["id"], edited_args, edited_reply)
     except ops_client.OpsRefused as e:
         if not dec["sent"]:  # the Ops agent never took it: drop it so the approver can choose again
             db.table("decisions").delete().eq("id", dec["id"]).eq("sent", False).execute()
@@ -181,5 +185,6 @@ def decide(token: str, user_id: str, request_id: str, decision: str, edited_args
         raise DecisionError(502, f"Saved, but the Ops agent did not accept it ({e}). Try again.") from e
     db.table("decisions").update({"sent": True}).eq("id", dec["id"]).execute()
     # Only if no webhook has moved it on already (the Ops run can finish before this line).
-    db.table("assist_requests").update({"status": "ops_running"}).eq("id", req["id"]).eq("status", "ops_paused").execute()
+    (db.table("assist_requests").update({"status": "ops_running"})
+       .eq("id", req["id"]).eq("status", "ops_paused").execute())
     return {**dec, "sent": True}

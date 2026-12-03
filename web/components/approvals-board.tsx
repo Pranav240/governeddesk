@@ -14,6 +14,7 @@ function DecisionForm({ row }: { row: AssistRow }) {
   const args = row.ops?.proposed_action?.args ?? {};
   const [editing, setEditing] = useState(false);
   const [argsText, setArgsText] = useState(JSON.stringify(args, null, 2));
+  const [replyText, setReplyText] = useState(row.ops?.reply_text ?? row.ops?.proposed_action?.reply ?? "");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +31,7 @@ function DecisionForm({ row }: { row: AssistRow }) {
       if (!edited || typeof edited !== "object" || Array.isArray(edited)) {
         return setError("The edited arguments must be a JSON object.");
       }
+      if (!replyText.trim()) return setError("Write the reply the customer will get.");
     }
     setBusy(true);
     setError(null);
@@ -37,6 +39,7 @@ function DecisionForm({ row }: { row: AssistRow }) {
       await apiPost(`/requests/${row.id}/decision`, {
         decision,
         edited_args: edited,
+        edited_reply: decision === "edit" ? replyText.trim() : null,
         note: note.trim() || null,
       });
       setDone(decision);
@@ -54,6 +57,10 @@ function DecisionForm({ row }: { row: AssistRow }) {
         <>
           <Label htmlFor={`args-${row.id}`}>Arguments (the action itself cannot change)</Label>
           <textarea id={`args-${row.id}`} rows={6} value={argsText} onChange={(e) => setArgsText(e.target.value)} className={BOX} />
+          <Label htmlFor={`reply-${row.id}`}>
+            Reply to the customer (the draft was written for the old arguments: make it match)
+          </Label>
+          <textarea id={`reply-${row.id}`} rows={5} maxLength={4000} value={replyText} onChange={(e) => setReplyText(e.target.value)} className={BOX} />
         </>
       )}
       <Label htmlFor={`note-${row.id}`}>Note (optional, kept with the decision)</Label>

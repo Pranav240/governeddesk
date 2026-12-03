@@ -118,6 +118,8 @@ def main():
                     edited = dict((row["ops"]["proposed_action"] or {}).get("args") or {})
                     edited["amount"] = case["amount"]
                     body["edited_args"] = edited
+                    body["edited_reply"] = (f"We have approved a refund of ${case['amount']:.2f} for the damaged "
+                                            "items. It reaches your card in 5-10 business days.")
                 t1 = time.monotonic()
                 d = post(api, f"/requests/{rid}/decision", owner["token"], body)
                 out["decision_http"] = d.status_code
@@ -131,7 +133,8 @@ def main():
                 row, waited = wait_row(admin, rid, DONE, args.timeout)
                 out.update(after_expect=case["after"], after=row["status"],
                            resume_s=None if waited is None else round(time.monotonic() - t1, 1))
-                dec = admin.table("decisions").select("decision,sent,edited_args").eq("request_id", rid).execute().data
+                dec = (admin.table("decisions").select("decision,sent,edited_args,edited_reply")
+                       .eq("request_id", rid).execute().data)
                 out["decision_row"] = dec
                 first = out["first_action"] or {}
                 checks.append((f"{case['id']} the paused proposal is a refund action",
@@ -142,6 +145,9 @@ def main():
                     checks.append((f"{case['id']} the refund ran, for ${want}",
                                    bool((row.get("ops") or {}).get("executed"))
                                    and (final.get("args") or {}).get("amount") == want))
+                if case["decide"] == "edit":
+                    checks.append((f"{case['id']} the customer gets the approver's reply, not the draft",
+                                   (row.get("ops") or {}).get("reply_text") == body["edited_reply"]))
 
             ops = row.get("ops") or {}
             out.update(final_action=ops.get("proposed_action"), executed=ops.get("executed"),

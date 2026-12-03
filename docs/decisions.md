@@ -401,9 +401,15 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Node service:** its one job is the webhook receiver (signature, replay, tenant and run checks).
   8 tests; every event in these runs answered 200 in 0.2-0.7 s. Python would have done the same;
   it is there because the Ops link was planned as a separate service, and it stays that small.
+  - After an edit, the Ops agent sent the original draft reply (the browser check told the
+    customer "full refund of $529" for a $450 refund). Now an edit carries the reply the approver
+    approved: `/approvals` shows the draft in an editable box, `decisions.edited_reply` keeps it
+    (migration 20261203100000, RLS 40/40 twice), and the Ops HTTP API refuses an edit without one.
+    Re-run: 6/6 cases, 16/16 checks (new: the customer gets the approver's reply), $0.0125.
 - **Open:**
-  - After an edit, the Ops agent still sends the original reply (the browser check sent "full
-    refund of $529" for a $450 refund). The reply needs redrafting after an edit, or the approver
-    must be able to edit it.
+  - On a plain approve, the draft is sent as written, and drafts for paused refunds say "paused
+    for approval, not sent yet". The approver should be able to edit the reply on approve too, or
+    the agent should draft the reply for after approval.
+  - The Ops agent's own dashboard can still edit without a reply (the draft is kept there).
   - One run per case, one tenant, local only. The Ops world (Brightcart) is not the eval world
     (Kestrel broadband).
