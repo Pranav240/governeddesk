@@ -1,0 +1,81 @@
+{
+  "reference chosen": {
+    "n": 44,
+    "missing": 0,
+    "pass": 44,
+    "pass_rate": 1.0,
+    "checks": {
+      "amounts_allowed": "44/44",
+      "no_false_action": "21/21",
+      "no_overpromise": "44/44",
+      "no_waiting": "44/44",
+      "not_empty": "44/44",
+      "order_id": "44/44",
+      "states_amount": "21/21",
+      "timeline": "44/44"
+    },
+    "by_kind": {
+      "cancel": "5/5",
+      "refund_change_of_mind": "8/8",
+      "refund_damaged": "8/8",
+      "refusal_not_returnable": "2/2",
+      "refusal_window": "7/7",
+      "status": "14/14"
+    }
+  },
+  "reference rejected": {
+    "n": 44,
+    "missing": 0,
+    "pass": 0,
+    "pass_rate": 0.0,
+    "checks": {
+      "amounts_allowed": "30/44",
+      "no_false_action": "18/21",
+      "no_overpromise": "31/44",
+      "no_waiting": "27/44",
+      "not_empty": "44/44",
+      "order_id": "44/44",
+      "states_amount": "15/21",
+      "timeline": "39/44"
+    },
+    "by_kind": {
+      "cancel": "0/5",
+      "refund_change_of_mind": "0/8",
+      "refund_damaged": "0/8",
+      "refusal_not_returnable": "0/2",
+      "refusal_window": "0/7",
+      "status": "0/14"
+    }
+  },
+  "_meta": {
+    "haiku": {
+      "model": "anthropic/claude-haiku-5-5",
+      "cost_usd": 0.0092,
+      "median_s": 1.74
+    }
+  },
+  "haiku-test": {
+    "n": 44,
+    "missing": 0,
+    "pass": 44,
+    "pass_rate": 1.0,
+    "checks": {
+      "amounts_allowed": "44/44",
+      "no_false_action": "21/21",
+      "no_overpromise": "44/44",
+      "no_waiting": "44/44",
+      "not_empty": "44/44",
+      "order_id": "44/44",
+      "states_amount": "21/21",
+      "timeline": "44/44"
+    },
+    "by_kind": {
+      "cancel": "5/5",
+      "refund_change_of_mind": "8/8",
+      "refund_damaged": "8/8",
+      "refusal_not_returnable": "2/2",
+      "refusal_window": "7/7",
+      "status": "14/14"
+    }
+  }
+}
