@@ -1,0 +1,35 @@
+{
+  "model": "anthropic/claude-haiku-5-5",
+  "seed": 7,
+  "orders": 131,
+  "customers": 93,
+  "scenarios": 214,
+  "pairs": 211,
+  "splits": {
+    "train": 147,
+    "dev": 20,
+    "test": 44
+  },
+  "skipped": {
+    "flaw not clean: false_action -> none": 3
+  },
+  "cost_usd": 0.0869,
+  "calls": 428,
+  "kinds": {
+    "refund_damaged": 40,
+    "refund_change_of_mind": 35,
+    "refusal_window": 25,
+    "refusal_final_sale": 1,
+    "refusal_not_returnable": 5,
+    "refusal_already_refunded": 6,
+    "cancel": 19,
+    "status": 80
+  },
+  "flaws": {
+    "wrong_amount": 27,
+    "still_waiting": 70,
+    "overpromise": 64,
+    "wrong_timeline": 19,
+    "false_action": 31
+  }
+}
