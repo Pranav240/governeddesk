@@ -239,3 +239,28 @@ Short notes on why things are the way they are. Newest at the bottom.
   we do not use Ragas caching and the package is eval-only.
 - **Weakest part:** Haiku judging Haiku. A stronger or different judge would be fairer, but costs
   more; not tried.
+
+## 15. Pinecone compared with pgvector: same results, slower here, weaker isolation; stay on pgvector
+
+- **Test:** `api/eval/pinecone_compare.py` (`docs/eval-week4-pinecone.md`). Same 22 chunks and
+  bge-small embeddings as the app, one Pinecone namespace per company, free Starter plan
+  (serverless, aws us-east-1). No model calls.
+- **Ranking:** identical. Right document ranked first: test 26/34, dev 12/15 for Pinecone, exact
+  cosine and pgvector alike; every expected-document rank matched pgvector. Top-20 order matched
+  exact cosine on 63/64 questions (d01 differed only below the expected document).
+- **Latency, one search from the dev laptop (India):** Pinecone median 290 ms (p90 307 ms),
+  pgvector median 50 ms (p90 118 ms). Mostly geography: Supabase is in ap-south-1 (Mumbai) and the
+  free Pinecone plan only offers us-east-1. The pgvector probe searched an empty company, so it
+  measures round trip and planning, not vector work; on 22 rows that work is tiny anyway.
+- **Isolation, the deciding point:**
+  - Company A's namespace never returned company B's chunks (0 of 64 queries).
+  - But the same API key read company B's namespace when asked (2 results, `harbor-plans.md`).
+    Pinecone keys are per project, not per tenant, so isolation depends only on our code choosing
+    the right namespace. In Postgres, user A's own token asking for company B gets nothing (RLS),
+    even if our code passes the wrong company ID.
+- **Limits that matter:** Starter allows 100 namespaces per index (so at most 100 companies per index
+  with one namespace each), 1M read units a month, and blocks (does not bill) usage past that.
+- **Decision:** keep pgvector. Pinecone adds a second copy of every chunk to keep in sync, a second
+  secret, and app-enforced isolation, for no ranking gain on this data.
+- **Weakest part:** 22 chunks cannot show where a dedicated vector database wins (millions of
+  vectors, filtering at scale). This compares them at our size, not at theirs.
