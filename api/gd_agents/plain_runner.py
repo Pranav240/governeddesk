@@ -1,6 +1,6 @@
 """Week 5 baseline agent: a plain LiteLLM tool-calling loop, no agent framework.
 
-    python -m agents.plain_runner <input.json> <output.json>
+    python -m gd_agents.plain_runner <input.json> <output.json>
 
 Input: {api_url, token, company_id, model, requests: [{id, text}]}. Output: one result per request.
 The model gets two tools: search_policy, and submit_result (the final answer, as AgentResult).
@@ -12,7 +12,7 @@ import time
 
 import litellm
 
-from agents.spec import INSTRUCTIONS, MAX_SEARCHES, SEARCH_TOOL_DESCRIPTION, AgentResult, PolicySearch
+from gd_agents.spec import INSTRUCTIONS, MAX_SEARCHES, SEARCH_TOOL_DESCRIPTION, AgentResult, PolicySearch
 
 litellm.telemetry = False
 MAX_TURNS = MAX_SEARCHES + 2

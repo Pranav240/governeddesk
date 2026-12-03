@@ -36,8 +36,8 @@ PORT = 8011
 API = f"http://127.0.0.1:{PORT}"
 
 RUNNERS = {
-    "plain": [sys.executable, "-m", "agents.plain_runner"],
-    "openai_agents": [sys.executable, "-m", "agents.openai_agents_runner"],
+    "plain": [sys.executable, "-m", "gd_agents.plain_runner"],
+    "openai_agents": [sys.executable, "-m", "gd_agents.openai_agents_runner"],
     "crewai": ["uv", "run", "--project", str(REPO / "agents_crewai"), "python",
                str(REPO / "agents_crewai" / "runner.py")],
 }
