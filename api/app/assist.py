@@ -158,12 +158,14 @@ def decide(token: str, user_id: str, request_id: str, decision: str, edited_args
     existing = first_row(db.table("decisions").select("*").eq("ops_run_id", req["ops_run_id"] or "")
                          .maybe_single().execute())
     if existing:
-        if existing["decision"] != decision or existing["decided_by"] != user_id:
+        if (existing["decision"], existing["decided_by"], existing["edited_args"]) != (decision, user_id, edited_args):
             raise DecisionError(409, "This run already has a different decision.")
         dec = existing  # retry of the same decision: resend it with the same id
     else:
         if req["status"] != "ops_paused" or not req.get("ops") or not req["ops"].get("proposed_action"):
             raise DecisionError(409, f"This request is {req['status']}, not waiting for approval.")
+        if decision == "edit" and not req["ops"]["proposed_action"].get("action"):
+            raise DecisionError(422, "Nothing to edit: the proposal is a reply with no action. Approve or reject it.")
         dec = db.table("decisions").insert({
             "request_id": req["id"], "company_id": req["company_id"], "ops_run_id": req["ops_run_id"],
             "decision": decision, "proposed_action": req["ops"]["proposed_action"], "edited_args": edited_args,
@@ -171,9 +173,13 @@ def decide(token: str, user_id: str, request_id: str, decision: str, edited_args
         }).execute().data[0]
     try:
         ops_client.decide(req["ops_run_id"], decision, user_id, dec["id"], edited_args)
+    except ops_client.OpsRefused as e:
+        if not dec["sent"]:  # the Ops agent never took it: drop it so the approver can choose again
+            db.table("decisions").delete().eq("id", dec["id"]).eq("sent", False).execute()
+        raise DecisionError(422, f"The Ops agent refused this decision ({e}). Nothing was kept; choose again.") from e
     except ops_client.OpsUnavailable as e:
         raise DecisionError(502, f"Saved, but the Ops agent did not accept it ({e}). Try again.") from e
     db.table("decisions").update({"sent": True}).eq("id", dec["id"]).execute()
     # Only if no webhook has moved it on already (the Ops run can finish before this line).
-    db.table("assist_requests").update({"status": "ops_running"}).eq("id", req["id"]).eq("status", "ops_paused")         .execute()
+    db.table("assist_requests").update({"status": "ops_running"}).eq("id", req["id"]).eq("status", "ops_paused").execute()
     return {**dec, "sent": True}

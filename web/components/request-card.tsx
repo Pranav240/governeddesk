@@ -79,6 +79,7 @@ export function RequestCard({ row, children }: { row: AssistRow; children?: Reac
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <span>{new Date(row.created_at).toLocaleString()}</span>
         {row.cost_usd != null && <span>assistant ${Number(row.cost_usd).toFixed(5)}</span>}
+        {row.ops?.cost_usd != null && <span>Ops agent ${Number(row.ops.cost_usd).toFixed(5)}</span>}
         {row.ops_run_id && WAITING.has(row.status) && (
           <Button variant="outline" size="sm" onClick={refresh} disabled={busy}>
             {busy ? "Checking..." : "Check status"}

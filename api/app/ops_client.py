@@ -20,6 +20,10 @@ class OpsUnavailable(Exception):
     """The Ops agent could not be reached or refused the call."""
 
 
+class OpsRefused(OpsUnavailable):
+    """The Ops agent answered with a 4xx: it read the call and did not accept it."""
+
+
 def sign(secret: str, timestamp: str, body: bytes) -> str:
     return "sha256=" + hmac.new(secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
 
@@ -50,7 +54,8 @@ def _call(method: str, path: str, payload: dict | None = None, client: httpx.Cli
             detail = res.json().get("detail", "")
         except ValueError:
             pass
-        raise OpsUnavailable(f"HTTP {res.status_code} {detail}".strip())
+        error = OpsRefused if 400 <= res.status_code < 500 else OpsUnavailable
+        raise error(f"HTTP {res.status_code} {detail}".strip())
     return res.json()
 
 
@@ -81,4 +86,4 @@ STATUS = {"queued": "ops_queued", "running": "ops_running", "paused": "ops_pause
 def view_fields(run: dict) -> dict:
     """The parts of GET /runs/{id} that GovernedDesk keeps on the request row."""
     return {k: run.get(k) for k in ("proposed_action", "reason_for_pause", "critic_notes", "reply_text",
-                                    "executed", "decided_by", "error")}
+                                    "executed", "decided_by", "error", "cost_usd")}

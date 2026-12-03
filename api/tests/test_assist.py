@@ -41,6 +41,10 @@ class Query:
         self.op, self.payload = "update", row
         return self
 
+    def delete(self):
+        self.op = "delete"
+        return self
+
     def execute(self):
         rows = self.db.setdefault(self.table, [])
         if self.op == "insert":
@@ -48,6 +52,9 @@ class Query:
             rows.append(row)
             return Result([dict(row)])
         hit = [r for r in rows if all(r.get(c) == v for c, v in self.filters)]
+        if self.op == "delete":
+            self.db[self.table] = [r for r in rows if r not in hit]
+            return Result([dict(r) for r in hit])
         if self.op == "update":
             for r in hit:
                 r.update(self.payload)
@@ -205,6 +212,46 @@ def test_retry_resends_same_decision_id_and_a_different_one_is_refused(env):
     assert e.value.status == 409
 
 
+def test_edit_of_a_reply_only_proposal_is_refused_before_saving(env):
+    data, calls, _ = env
+    paused(data)["ops"]["proposed_action"] = {"action": None, "args": {}, "reply": "We refunded you."}
+    with pytest.raises(assist.DecisionError) as e:
+        assist.decide("t", "u1", "r1", "edit", {"amount": 300}, None)
+    assert e.value.status == 422 and calls == [] and not data.get("decisions")
+
+
+def test_a_decision_the_ops_agent_refuses_is_dropped_so_another_can_be_made(env):
+    data, calls, mp = env
+    paused(data)
+    real = ops_client.decide
+
+    def refuse(*a, **k):
+        raise ops_client.OpsRefused("HTTP 422 an edit cannot change the order")
+
+    mp.setattr(ops_client, "decide", refuse)
+    with pytest.raises(assist.DecisionError) as e:
+        assist.decide("t", "u1", "r1", "edit", {"order_id": "ORD-9"}, None)
+    assert e.value.status == 422 and data["decisions"] == []
+    mp.setattr(ops_client, "decide", real)
+    assert assist.decide("t", "u1", "r1", "reject", None, None)["sent"]
+    assert [d["decision"] for d in data["decisions"]] == ["reject"]
+
+
+def test_a_retry_with_different_edited_args_is_refused(env):
+    data, _, mp = env
+    paused(data)
+
+    def flaky(*a, **k):
+        raise ops_client.OpsUnavailable("ReadTimeout")
+
+    mp.setattr(ops_client, "decide", flaky)
+    with pytest.raises(assist.DecisionError):
+        assist.decide("t", "u1", "r1", "edit", {"amount": 500}, None)
+    with pytest.raises(assist.DecisionError) as e:
+        assist.decide("t", "u1", "r1", "edit", {"amount": 400}, None)
+    assert e.value.status == 409 and data["decisions"][0]["edited_args"] == {"amount": 500}
+
+
 def test_webhook_that_already_finished_the_run_is_not_overwritten(env):
     data, _, mp = env
     paused(data)
@@ -240,5 +287,9 @@ def test_ops_error_status_raises(monkeypatch):
     monkeypatch.setenv("OPS_API_URL", "http://ops")
     monkeypatch.setenv("OPS_HMAC_SECRET", "s")
     client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(401, json={"detail": "bad signature"})))
-    with pytest.raises(ops_client.OpsUnavailable, match="401 bad signature"):
+    with pytest.raises(ops_client.OpsRefused, match="401 bad signature"):
         ops_client.get_run("x", client=client)
+    down = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503, json={"detail": "busy"})))
+    with pytest.raises(ops_client.OpsUnavailable) as e:
+        ops_client.get_run("x", client=down)
+    assert not isinstance(e.value, ops_client.OpsRefused)

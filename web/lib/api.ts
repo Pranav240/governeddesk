@@ -77,6 +77,7 @@ export type AssistRow = {
     executed: boolean | null;
     decided_by: string | null;
     error: string | null;
+    cost_usd?: number | null;
   } | null;
   cost_usd: number | null;
   created_at: string;

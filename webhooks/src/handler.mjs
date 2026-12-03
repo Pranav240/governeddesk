@@ -11,7 +11,7 @@ export const STATUS = {
   queued: 'ops_queued', running: 'ops_running', paused: 'ops_paused',
   committed: 'ops_committed', rejected: 'ops_rejected', failed: 'ops_failed',
 };
-const VIEW_FIELDS = ['proposed_action', 'reason_for_pause', 'critic_notes', 'reply_text', 'executed', 'decided_by', 'error'];
+const VIEW_FIELDS = ['proposed_action', 'reason_for_pause', 'critic_notes', 'reply_text', 'executed', 'decided_by', 'error', 'cost_usd'];
 const ID = /^[A-Za-z0-9._:-]{1,200}$/;
 
 const reply = (status, body) => ({ status, body });
