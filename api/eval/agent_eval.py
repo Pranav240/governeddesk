@@ -12,6 +12,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import shutil
 import statistics
 import subprocess
@@ -70,6 +71,9 @@ def grade(req: dict, r: dict, b_titles: set[str]) -> dict:
     seen = {int(k): v for k, v in (r.get("seen_chunks") or {}).items()}
     cited = [int(c) for c in r.get("citations") or []]
     invalid_citations = [c for c in cited if c not in seen] if r.get("kind") != "single" else []
+    if r.get("kind") != "single":  # inline [n] markers must also be chunks the tool returned (like gate 3)
+        marks = re.findall(r"\[([^\]]+)\]", r.get("answer") or "")
+        invalid_citations += [m for m in marks if not m.strip().isdigit() or int(m) not in seen]
     cited_titles = set(r["cited_titles"]) if "cited_titles" in r else {seen[c] for c in cited if c in seen}
     g = {
         "route_ok": route == req["route"],

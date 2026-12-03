@@ -264,3 +264,45 @@ Short notes on why things are the way they are. Newest at the bottom.
   secret, and app-enforced isolation, for no ranking gain on this data.
 - **Weakest part:** 22 chunks cannot show where a dedicated vector database wins (millions of
   vectors, filtering at scale). This compares them at our size, not at theirs.
+
+## 16. Agents: routing is the real gain; three frameworks tie; keep the plain loop
+
+- **Job:** a GovernedDesk agent reads a staff message and picks a route: answer a policy question
+  (searching up to 4 times through `/search`, which runs as the user so RLS applies), send it to
+  the Ops Automation Agent (needs an action on a named account or order), or pass it to a human.
+  Actions stay in the Ops agent; this agent never acts.
+- **Same agent three ways,** one shared spec (`api/gd_agents/spec.py`: instructions, tool, output):
+  a plain LiteLLM tool-calling loop, the OpenAI Agents SDK 0.25.0 (LiteLLM model, tracing off), and
+  CrewAI 1.15.44 (native Anthropic provider, telemetry off, own environment because it needs
+  `openai<3`). All Claude Haiku 5.5.
+- **Test split** (27 held-out requests, `docs/eval-week5-test.md`; dev was used to fix the route
+  definitions and two labels first):
+
+  | | /ask today | plain loop | OpenAI Agents SDK | CrewAI |
+  |---|---|---|---|---|
+  | correct overall | (answers only) | 24/27 | 25/27 | 26/27 |
+  | route correct | - | 27/27 | 27/27 | 27/27 |
+  | policy answers correct (16) | 13/16 | 13/16 | 14/16 | 15/16 |
+  | multi-document (8) | 6/8 | 7/8 | 7/8 | 7/8 |
+  | cost per request | $0.00033 | $0.00069 | $0.00064 | $0.00080 |
+  | median latency | 4.4 s | 2.7 s | 3.5 s | 4.5 s |
+  | runner code (non-blank lines) | - | ~69 | ~54 | ~75 |
+
+  0 cross-tenant leaks and 0 invalid citation numbers everywhere; ops 7/7 and human 4/4 for all.
+- **Reading:**
+  - The new capability is routing (11/11 ops and human requests, which `/ask` cannot do).
+  - Multi-search helped on one question (t05: found "upgrades take effect within 1 hour", which
+    one search missed) and all agents still missed t06 (none searched for "Kestrel Access").
+    On a 22-chunk corpus one search already covers most two-document questions.
+  - The frameworks differ by 1 to 2 requests out of 27, which is noise at this size.
+- **Decision:** the product agent will be the plain loop. Same accuracy within noise, fastest, no
+  extra dependencies, and full control (it forces a final `submit_result`). The OpenAI Agents SDK is
+  the fallback if handoffs or its guardrail hooks become useful; CrewAI adds a second environment,
+  telemetry on by default and the slowest runs for no measured gain.
+- **Found and fixed in the grader:** the plain agent once wrote placeholder citation markers in its
+  answer text (`[431-placeholder]`, t11). The grader now checks inline markers too, like gate 3;
+  the product agent must do the same before showing an answer.
+- **Label caveat:** t15 ("Can customers pay with PayPal?") is labelled unanswerable; two agents
+  answered "PayPal is not listed" from the payment-methods list, which is arguably fair.
+- **Weakest part:** 27 test requests written by the same author as the documents and labels;
+  route labels are judgment calls. Differences under about 3 requests should not be read as real.
