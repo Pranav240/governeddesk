@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
@@ -13,11 +13,9 @@ export const metadata: Metadata = {
   description: "Multi-tenant support copilot with human approval",
 };
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  display: "swap",
-  subsets: ["latin"],
-});
+// Body: Plus Jakarta Sans (open, friendly). Headings: Outfit (round, geometric).
+const body = Plus_Jakarta_Sans({ variable: "--font-body", display: "swap", subsets: ["latin"] });
+const display = Outfit({ variable: "--font-display", display: "swap", subsets: ["latin"] });
 
 export default function RootLayout({
   children,
@@ -26,11 +24,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased`}>
+      <body className={`${body.variable} ${display.variable} font-sans antialiased`}>
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem
+          forcedTheme="light"
           disableTransitionOnChange
         >
           {children}
