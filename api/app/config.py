@@ -37,6 +37,11 @@ class Settings:
     # Model gateway (week 3). LiteLLM names, e.g. ollama_chat/qwen2.5:3b. Empty = no fallback.
     fallback_model: str | None
     model_timeout: float
+    # Caps on model calls (week 8, app/usage.py). Spend is counted from the model_usage table, which
+    # every environment shares (same Supabase, same Anthropic credits). Days are UTC.
+    user_daily_calls: int
+    daily_budget_usd: float
+    total_budget_usd: float
 
 
 def _need(name: str) -> str:
@@ -69,4 +74,7 @@ def get_settings() -> Settings:
         search_mode=_search_mode(),
         fallback_model=os.environ.get("FALLBACK_MODEL") or None,
         model_timeout=float(os.environ.get("MODEL_TIMEOUT", "120")),
+        user_daily_calls=int(os.environ.get("USER_DAILY_CALLS", "20")),
+        daily_budget_usd=float(os.environ.get("DAILY_BUDGET_USD", "0.20")),
+        total_budget_usd=float(os.environ.get("TOTAL_BUDGET_USD", "2.00")),
     )

@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import assist
+from . import assist, usage
 from .answer import answer_question, candidates
 from .ops_client import OpsUnavailable
 from .config import get_settings
@@ -77,9 +77,23 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=1000)
 
 
+def _reserve(caller: Caller, company_id: str, route: str) -> int:
+    """Count one model call against the caps (app/usage.py), or answer 429."""
+    try:
+        return usage.reserve(caller.user_id, company_id, route)
+    except usage.LimitReached as e:
+        raise HTTPException(429, str(e)) from e
+
+
 @app.post("/ask")
 def ask(body: AskRequest, caller: Caller = Depends(current_user)) -> dict:
-    return answer_question(caller.token, body.company_id, body.question.strip())
+    # Only members get here: RLS hides other companies, so a stranger's row would cost a call.
+    if not assist.role_in(caller.token, caller.user_id, body.company_id):
+        raise HTTPException(404, "Company not found.")
+    usage_id = _reserve(caller, body.company_id, "ask")
+    result = answer_question(caller.token, body.company_id, body.question.strip())
+    usage.record_cost(usage_id, (result.get("usage") or {}).get("cost_usd"))
+    return result
 
 
 class SearchRequest(BaseModel):
@@ -118,7 +132,10 @@ def assist_route(body: AssistRequest, caller: Caller = Depends(current_user)) ->
     if not assist.role_in(caller.token, caller.user_id, body.company_id):
         raise HTTPException(404, "Company not found.")
     email = (body.customer_email or "").strip() or None
-    return assist.handle(caller.token, caller.user_id, body.company_id, body.text.strip(), email)
+    usage_id = _reserve(caller, body.company_id, "assist")
+    saved = assist.handle(caller.token, caller.user_id, body.company_id, body.text.strip(), email)
+    usage.record_cost(usage_id, saved.get("cost_usd"))
+    return saved
 
 
 def _own_request(caller: Caller, request_id: str) -> dict:

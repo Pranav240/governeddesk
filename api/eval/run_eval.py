@@ -109,6 +109,9 @@ def main():
         os.environ["RERANK_URL"] = ""
     if args.search:
         os.environ["SEARCH_MODE"] = args.search
+    # One throwaway user asks every question (up to ~70). The per-user cap is for real users;
+    # the daily and total spend caps still apply.
+    os.environ["USER_DAILY_CALLS"] = "1000"
 
     from app.answer import fuse, keyword_search, rerank, search
     from app.config import BUCKET, get_settings

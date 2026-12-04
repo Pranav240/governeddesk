@@ -1,6 +1,6 @@
 // GovernedDesk: Row Level Security test against your real Supabase project.
 // Run from the repo root:  npm run test:rls
-// Creates 3 throwaway users and up to 5 companies, runs 40 checks, then deletes everything.
+// Creates 3 throwaway users and up to 5 companies, runs 42 checks, then deletes everything.
 
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -207,6 +207,22 @@ try {
   check('40 Signed-out user reads no agent requests',
     ((await anonClient.from('assist_requests').select('id')).data?.length ?? 0) === 0);
   await admin.from('webhook_events').delete().eq('event_id', evId);
+
+  // ---- week 8: model usage caps (written by backend only) ----
+  const use = await admin.rpc('reserve_model_call', {
+    p_user: a.id, p_company: coA, p_route: 'ask', p_user_daily_calls: 1000, p_daily_usd: 1000, p_total_usd: 1000,
+  });
+  if (use.error || !use.data?.ok) throw new Error(`seed usage: ${use.error?.message ?? JSON.stringify(use.data)}`);
+  check('41 A cannot read the model usage log, even own rows',
+    (await a.client.from('model_usage').select('id').eq('id', use.data.id)).data?.length !== 1);
+  const r42 = await a.client.rpc('reserve_model_call', {
+    p_user: a.id, p_company: coA, p_route: 'ask', p_user_daily_calls: 1000, p_daily_usd: 1000, p_total_usd: 1000,
+  });
+  const r42b = await a.client.from('model_usage').delete().eq('id', use.data.id).select();
+  const useStill = await admin.from('model_usage').select('id').eq('id', use.data.id);
+  check('42 A cannot reserve calls or delete usage rows directly',
+    !!r42.error && (r42b.data?.length ?? 0) === 0 && useStill.data?.length === 1);
+  await admin.from('model_usage').delete().eq('id', use.data.id);
 
   // ---- company limit: max 3 as admin (A already has 1) ----
   for (const n of [2, 3]) {
