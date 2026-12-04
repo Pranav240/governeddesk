@@ -30,8 +30,8 @@ const FEATURES = [
 export default function Home() {
   return (
     <main className="relative min-h-screen overflow-hidden">
-      <span aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full bg-accent" />
-      <span aria-hidden className="pointer-events-none absolute -left-24 top-[30rem] size-80 rounded-full bg-secondary" />
+      <span aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full bg-white/10" />
+      <span aria-hidden className="pointer-events-none absolute -left-24 top-[30rem] size-80 rounded-full bg-black/10" />
 
       <div className="relative px-4 pt-4">
         <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full bg-card/90 px-5 py-3 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.15)] ring-1 ring-border/70 backdrop-blur">
@@ -47,30 +47,30 @@ export default function Home() {
           <span className="w-fit rounded-full bg-card px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-heading ring-1 ring-sage/40">
             Support copilot with human approval
           </span>
-          <h1 className="text-5xl font-semibold leading-[1.05] sm:text-6xl">
-            Answers your team can <span className="relative whitespace-nowrap text-primary">trust<span aria-hidden className="absolute -bottom-1 left-0 h-3 w-full -rotate-1 rounded-full bg-sage/25" /></span>.
+          <h1 className="text-5xl font-semibold leading-[1.05] text-white sm:text-6xl">
+            Answers your team can <span className="relative isolate whitespace-nowrap">trust<span aria-hidden className="absolute -bottom-1 left-0 -z-10 h-3 w-full -rotate-1 rounded-full bg-sage" /></span>.
           </h1>
-          <p className="max-w-xl text-lg leading-relaxed">
+          <p className="max-w-xl text-lg leading-relaxed text-white/90">
             GovernedDesk answers staff questions from your own policy documents, with sources. It refuses when
             the policy is silent, and risky actions wait for a person.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button asChild size="lg">
+            <Button asChild size="lg" className="bg-white text-heading shadow-lg shadow-black/10 hover:bg-accent">
               <Link href="/auth/sign-up">
                 Try the demo <ArrowRight aria-hidden />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
+            <Button asChild size="lg" variant="outline" className="border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white">
               <Link href="/auth/login">Sign in</Link>
             </Button>
           </div>
-          <p className="text-sm text-muted-foreground">Demo only: use made-up data. Usage is capped per day.</p>
+          <p className="text-sm text-white/80">Demo only: use made-up data. Usage is capped per day.</p>
         </div>
 
         {/* A sample answer, drawn with circles and pills */}
         <div aria-hidden className="relative">
-          <span className="absolute -left-6 -top-6 size-20 rounded-full border-[6px] border-sage/30" />
-          <span className="absolute -bottom-5 -right-3 h-12 w-32 rotate-6 rounded-full bg-primary/10" />
+          <span className="absolute -left-6 -top-6 size-20 rounded-full border-[6px] border-white/25" />
+          <span className="absolute -bottom-5 -right-3 h-12 w-32 rotate-6 rounded-full bg-sage/50" />
           <div className="relative flex flex-col gap-4 rounded-4xl bg-card p-7 shadow-[0_20px_50px_-20px_rgba(15,23,42,0.25)] ring-1 ring-border/70">
             <div className="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-lg bg-secondary px-5 py-3 text-sm text-heading">
               How long does a customer have to return an item?
@@ -95,11 +95,11 @@ export default function Home() {
       </section>
 
       <section className="relative mx-auto max-w-6xl px-6 pb-16">
-        <h2 className="mb-8 text-center text-3xl font-semibold">How it works</h2>
+        <h2 className="mb-10 text-center text-3xl font-semibold text-white">How it works</h2>
         <ol className="grid gap-6 md:grid-cols-3">
           {STEPS.map(({ icon: Icon, title, text }, i) => (
             <li key={title} className="relative flex flex-col items-center gap-4 rounded-4xl bg-card px-6 pb-8 pt-10 text-center ring-1 ring-border/70">
-              <span className="absolute -top-5 grid size-10 place-items-center rounded-full bg-primary font-display font-bold text-primary-foreground shadow-lg shadow-primary/20">
+              <span className="absolute -top-5 grid size-10 place-items-center rounded-full bg-heading font-display font-bold text-white ring-4 ring-canvas">
                 {i + 1}
               </span>
               <span className="grid size-16 place-items-center rounded-full bg-accent ring-1 ring-sage/40">

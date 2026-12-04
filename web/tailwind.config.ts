@@ -15,6 +15,7 @@ export default {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         heading: "hsl(var(--heading))",
+        canvas: "hsl(var(--canvas))",
         sage: {
           DEFAULT: "hsl(var(--sage))",
           strong: "hsl(var(--sage-strong))",

@@ -66,8 +66,8 @@ export function Panel({
 // Small tip box beside the main panel: circle icon, short text.
 export function Tip({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-3 rounded-3xl bg-secondary/70 p-5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-card text-primary ring-1 ring-border">
+    <div className="flex gap-3 rounded-3xl bg-card p-5 ring-1 ring-border/70">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-primary ring-1 ring-sage/40">
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="flex flex-col gap-1 text-sm">

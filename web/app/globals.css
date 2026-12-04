@@ -5,7 +5,8 @@
 @layer base {
   :root {
     /* Slate & Sage Trust. Three hues only: slate, sage emerald, white. */
-    --background: 210 40% 98%;          /* #F8FAFC canvas */
+    --canvas: 163.1 93.5% 24.3%;        /* #047857 page background, the logo green; white text on it */
+    --background: 210 40% 98%;          /* #F8FAFC light surface inside cards */
     --foreground: 215.3 25% 26.7%;      /* #334155 deep slate text */
     --heading: 222.2 47.4% 11.2%;       /* #0F172A headings */
     --card: 0 0% 100%;
@@ -36,7 +37,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-canvas text-foreground;
   }
   h1,
   h2,
