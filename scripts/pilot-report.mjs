@@ -55,7 +55,7 @@ for (const route of ['ask', 'assist']) {
   const rows = usage.filter((r) => r.route === route);
   if (!rows.length) continue;
   const ms = rows.map((r) => r.latency_ms).filter((x) => x != null);
-  console.log(`\n/${route}: ${rows.length} calls, latency p50 ${pct(ms, 0.5)} ms, p95 ${pct(ms, 0.95)} ms (n=${ms.length})`);
+  console.log(`\n/${route}: ${rows.length} calls, latency p50 ${pct(ms, 0.5) ?? "n/a"} ms, p95 ${pct(ms, 0.95) ?? "n/a"} ms (n=${ms.length})`);
   console.log('  outcomes:', count(rows, (r) => r.outcome ?? 'not recorded'));
 }
 console.log('\nDocuments uploaded (pilot companies):', count(docs.filter(inPilot), (r) => r.status));
