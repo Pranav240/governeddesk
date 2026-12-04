@@ -1,0 +1,14 @@
+# What `gcloud builds submit` uploads to Cloud Build (week 8): only the API and the build config.
+# api/.env never leaves the laptop, not even to the build's source bucket.
+/*
+!/api/
+!/cloudbuild.yaml
+api/.env
+api/.env.*
+!api/.env.example
+api/.venv/
+api/.pytest_cache/
+**/__pycache__/
+api/eval/
+api/tests/
+api/tune/

@@ -1,0 +1,13 @@
+# Week 8: build the API image (api/Dockerfile) and push it to Artifact Registry.
+# Runs as gd-build (least privilege). Logs go to Cloud Logging only, so the build needs no
+# storage bucket of its own. _TAG is the git commit (manual builds pass it; triggers use SHORT_SHA).
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "us-central1-docker.pkg.dev/$PROJECT_ID/governeddesk/api:$_TAG", "api"]
+images:
+  - us-central1-docker.pkg.dev/$PROJECT_ID/governeddesk/api:$_TAG
+options:
+  logging: CLOUD_LOGGING_ONLY
+substitutions:
+  _TAG: manual
+timeout: 1800s
