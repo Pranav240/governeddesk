@@ -1,0 +1,2 @@
+# Pinned, released 2026-06-17 (older than 2 weeks). Everything else is the standard library.
+functions-framework==3.10.2
