@@ -49,7 +49,7 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 
 ## Layout
 - `supabase/migrations/` SQL migrations (week 1: `20261127000000_foundation.sql`)
-- `scripts/rls-test.mjs` RLS isolation test (40 checks since week 6, throwaway users, cleans up)
+- `scripts/rls-test.mjs` RLS isolation test (42 checks since week 8, throwaway users, cleans up)
 - `scripts/storage-limits-test.mjs` bucket size/type limits, bypassing the web form (`npm run test:storage`)
 - `web/` Next.js app (from the `with-supabase` example)
 - `api/` FastAPI service: ingestion + cited answers (`api/README.md`); eval in `api/eval/`
@@ -69,6 +69,11 @@ Every tool needs a real job and a measured result, or it does not go on the resu
   real-decision export `export_decisions.py`, one company per file). `tuning/` is its own uv project:
   `train.py` (SFT then DPO, LoRA) runs on a free Kaggle T4 via `governeddesk_tuning.ipynb`; data in
   `tuning/data` (synthetic, test seen), results in `tuning/results` (`tuning/README.md`).
+- Week 8: `api/Dockerfile`, `cloudbuild.yaml`, `.gcloudignore` (uploads only the API), `.github/workflows/deploy-api.yml`
+  (CI/CD, keyless Workload Identity), `ops/killswitch/` (budget -> detach billing), `ops/monitoring/dashboard.json`,
+  `scripts/cloud-smoke.mjs` (`npm run test:cloud -- <api-url>`), `scripts/gcp-set-secrets.ps1`. API caps in
+  `api/app/usage.py` (migration 20261204000000). GCP project `governeddesk`, region asia-south1; web on Vercel
+  (production branch `week8-deploy` until `main` exists). Write-up: `docs/eval-week8-deploy.md`.
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

@@ -455,3 +455,34 @@ Short notes on why things are the way they are. Newest at the bottom.
   training labels changed).
 - **Open:** tune on real approver edits once a pilot produces them (week 8); re-run DPO with
   length-matched flaws on a fresh test set.
+
+## 20. Week 8: deploy the API on Cloud Run in Mumbai, the web on Vercel; cap spend in the app and in GCP
+
+- **Job:** a public demo recruiters can use, without a card on Anthropic and with a hard ceiling on
+  the one card (GCP, the only exception to the free-only rule).
+- **Hosting:** the API needs about 400 MB before its first request (embedding model, Guardrails), so
+  free no-card hosts were out (512 MB limits, or a card anyway). GCP paid account (the free trial was
+  used years ago) with Cloud Run, max 1 instance, scale to zero. Web on Vercel Hobby (free).
+- **Region:** first us-central1 (the usual free-tier region). Supabase is in Mumbai, and each request
+  makes about 5 Supabase calls, so a refusal with no model call took 3.0 s. Moved to asia-south1
+  (same Tier 1 price): 0.6-0.8 s; a cited answer 3.7 s -> about 2 s.
+- **Credits:** sign-up stays open (no invite step for recruiters, email confirmation off). In the
+  API: 20 model calls per user per day, $0.20 per day overall, $2.00 total, checked and recorded in
+  one SQL function before any model call; 429 when over. Anthropic credits are the final limit (no card).
+- **GCP card:** ₹100 budget -> Pub/Sub -> a function that detaches billing. Chosen over Google's
+  newer Cloud Run spend cap, which covers only Cloud Run, not the registry or builds.
+- **Supply chain and keys:** keys only in Secret Manager; image has no `.env` (`.dockerignore`,
+  `.gcloudignore`, checked with `gcloud meta list-files-for-upload`); non-root container; CI has no
+  stored keys (Workload Identity Federation); actions pinned to SHAs; 4 service accounts, one job each.
+- **Results** (`docs/eval-week8-deploy.md`): cloud smoke test 7/7 (ingest, cited answer, refusal,
+  cross-company 404, usage rows); RLS 42/42 twice; CI deploys on push; `/ask` p50 1.78 s, p95 4.12 s
+  over 16 live requests (small sample, own tests).
+- **Not deployed:** the Ops Automation Agent and the webhook receiver (laptop only), so ops actions
+  from the cloud end as "not linked" / "could not reach the Ops agent"; answers and human hand-offs
+  work. The reranker is off: it would be a second service to host. Week 3 showed it improves ranking
+  (test hit@1 23 -> 28/28), so the cloud answers may be a little worse; not measured in the cloud.
+- **Weak points:** max 1 instance, no load test; the kill switch is tested only in dry run; GCP
+  billing data lags about a day, so the switch fires late; latency samples are small; open sign-up
+  lets one person use up the day's $0.20 for everyone.
+- **Open:** pilot with a few real testers (their approver edits are the real preference data decision
+  19 is waiting for); deploy the Ops agent if a live approval demo is needed; move Vercel to `main`.
