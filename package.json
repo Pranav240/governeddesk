@@ -5,7 +5,8 @@
   "scripts": {
     "test:rls": "node --env-file=.env.test scripts/rls-test.mjs",
     "prepare": "git config core.hooksPath scripts/hooks",
-    "test:storage": "node --env-file=.env.test scripts/storage-limits-test.mjs"
+    "test:storage": "node --env-file=.env.test scripts/storage-limits-test.mjs",
+    "test:cloud": "node --env-file=.env.test scripts/cloud-smoke.mjs"
   },
   "repository": {
     "type": "git",

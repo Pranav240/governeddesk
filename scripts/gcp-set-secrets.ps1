@@ -7,11 +7,23 @@ $ErrorActionPreference = "Stop"
 $names = "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "ANTHROPIC_API_KEY"
 $envFile = Join-Path $PSScriptRoot "..\api\.env"
 
+# First line wins, the same as `uv run --env-file` (how the API runs locally). A repeated name is
+# reported (name only), because the cloud would otherwise get a different value than local runs.
 $values = @{}
 foreach ($line in Get-Content $envFile) {
     if ($line -match '^\s*([A-Z_]+)\s*=\s*(.*)$' -and $names -contains $Matches[1]) {
-        $values[$Matches[1]] = $Matches[2].Trim().Trim('"').Trim("'")
+        if ($values.ContainsKey($Matches[1])) { Write-Host "WARNING: $($Matches[1]) appears more than once in api/.env; using the first"; continue }
+        $values[$Matches[1]] = ($Matches[2] -replace '\s+#.*$', '').Trim().Trim('"').Trim("'")
     }
+}
+foreach ($name in $names) {
+    $v = $values[$name]
+    $ok = switch ($name) {
+        "SUPABASE_SECRET_KEY" { $v -like "sb_secret_*" }
+        "SUPABASE_PUBLISHABLE_KEY" { $v -like "sb_publishable_*" }
+        "ANTHROPIC_API_KEY" { $v -like "sk-ant-*" }
+    }
+    if ($v -and -not $ok) { Write-Host "WARNING: $name in api/.env does not look like a real key (length $($v.Length)); skipped"; $values.Remove($name) }
 }
 
 foreach ($name in $names) {
