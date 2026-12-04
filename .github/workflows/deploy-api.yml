@@ -1,13 +1,13 @@
 # Week 8 CI/CD: test the API, build it with Cloud Build, deploy it to Cloud Run (Mumbai).
 # Keyless: GitHub's OIDC token is exchanged for a short-lived Google token (Workload Identity
-# Federation). The pool only trusts this repo on main or week8-deploy; it impersonates gd-deploy,
+# Federation). The pool only trusts this repo on main (the production branch); it impersonates gd-deploy,
 # which can only submit builds, deploy this one service and act as gd-build / gd-api.
 # Actions are pinned to commit SHAs (releases older than 2 weeks).
 name: deploy-api
 
 on:
   push:
-    branches: [main, week8-deploy]
+    branches: [main]
     paths: ["api/**", "cloudbuild.yaml", ".gcloudignore", ".github/workflows/deploy-api.yml"]
   workflow_dispatch:
 
