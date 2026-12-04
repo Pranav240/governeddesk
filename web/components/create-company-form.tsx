@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/notice";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -51,7 +52,7 @@ export function CreateCompanyForm() {
           onChange={(e) => setName(e.target.value)}
         />
       </div>
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <Notice tone="error">{error}</Notice>}
       <Button type="submit" disabled={busy}>
         {busy ? "Creating..." : "Create company"}
       </Button>

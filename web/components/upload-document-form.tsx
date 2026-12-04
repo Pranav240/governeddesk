@@ -5,6 +5,8 @@ import { apiPost } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/notice";
+import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -92,12 +94,13 @@ export function UploadDocumentForm({ companyId }: { companyId: string }) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3 max-w-md">
-      <Label htmlFor="file">Upload a policy document (PDF, TXT, MD, DOCX, max 10 MB)</Label>
-      <Input id="file" ref={fileRef} type="file" accept=".pdf,.txt,.md,.docx" />
-      {error && <p className="text-sm text-red-500">{error}</p>}
-      {notice && <p className="text-sm text-green-600">{notice}</p>}
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <Label htmlFor="file">Policy file (PDF, TXT, MD, DOCX, max 10 MB)</Label>
+      <Input id="file" ref={fileRef} type="file" accept=".pdf,.txt,.md,.docx" className="h-12 pl-2 pt-2.5" />
+      {error && <Notice tone="error">{error}</Notice>}
+      {notice && <Notice tone="success">{notice}</Notice>}
       <Button type="submit" disabled={busy} className="w-fit">
+        <Upload aria-hidden />
         {busy ? "Uploading..." : "Upload"}
       </Button>
     </form>

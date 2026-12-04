@@ -1,17 +1,21 @@
 "use client";
 
-import { apiPost, STATUS_TEXT, type AssistRow } from "@/lib/api";
+import { apiPost, type AssistRow } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/notice";
+import { StatusBadge, statusTone } from "@/components/status-badge";
+import { cn } from "@/lib/utils";
+import { CheckCircle2, Clock, PauseCircle, RefreshCw, Wrench } from "lucide-react";
 import { useState } from "react";
 
 const WAITING = new Set(["ops_queued", "ops_running", "ops_send_failed"]);
 
-function tone(status: string) {
-  if (status === "ops_paused" || status === "needs_human" || status === "blocked") return "border-amber-500/60";
-  if (status === "ops_failed" || status === "ops_send_failed" || status === "ops_rejected") return "border-red-500/50";
-  if (status === "ops_committed" || status === "answered") return "border-green-600/40";
-  return "";
-}
+// Card outline follows the status: sage ring when done, solid slate when waiting, dashed when stopped.
+const CARD = {
+  done: "ring-1 ring-sage/50",
+  waiting: "border-2 border-foreground/70",
+  stopped: "border-2 border-dashed border-foreground/40",
+};
 
 // One stored request: what staff asked, what the assistant did, and the Ops run if there is one.
 export function RequestCard({ row, children }: { row: AssistRow; children?: React.ReactNode }) {
@@ -31,14 +35,16 @@ export function RequestCard({ row, children }: { row: AssistRow; children?: Reac
   };
 
   return (
-    <article className={`rounded-md border p-4 text-sm flex flex-col gap-2 ${tone(row.status)}`}>
-      <div className="flex justify-between gap-3">
-        <p className="font-medium whitespace-pre-wrap">{row.text}</p>
-        <span className="shrink-0 text-xs rounded border px-2 py-0.5 h-fit">{STATUS_TEXT[row.status] ?? row.status}</span>
+    <article className={cn("flex flex-col gap-3 rounded-3xl bg-card p-5 text-sm", CARD[statusTone(row.status)])}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="min-w-0 flex-1 whitespace-pre-wrap font-semibold text-heading">{row.text}</p>
+        <StatusBadge status={row.status} />
       </div>
-      {row.customer_email && <p className="text-xs text-muted-foreground">Customer: {row.customer_email}</p>}
+      {row.customer_email && (
+        <p className="w-fit rounded-full bg-secondary px-3 py-0.5 text-xs">Customer: {row.customer_email}</p>
+      )}
 
-      {row.answer && <p className="whitespace-pre-wrap">{row.answer}</p>}
+      {row.answer && <p className="whitespace-pre-wrap rounded-2xl bg-accent/60 px-4 py-3 leading-relaxed text-heading">{row.answer}</p>}
       {row.citations?.length > 0 && (
         <p className="text-xs text-muted-foreground">
           Sources: {row.citations.map((c) => `[${c.id}] ${c.title ?? "Untitled"}`).join(", ")}
@@ -51,14 +57,22 @@ export function RequestCard({ row, children }: { row: AssistRow; children?: Reac
       {row.reason && row.route !== "answer" && <p className="text-muted-foreground">Why: {row.reason}</p>}
 
       {action && (
-        <div className="rounded border p-3 flex flex-col gap-1">
-          <p>
-            <span className="font-semibold">Proposed action:</span> {action.action ?? "none (reply only)"}
+        <div className="flex flex-col gap-2 rounded-3xl bg-background p-4 ring-1 ring-border/70">
+          <p className="flex items-center gap-2">
+            <span className="grid size-7 place-items-center rounded-full bg-card ring-1 ring-border">
+              <Wrench className="size-3.5 text-primary" aria-hidden />
+            </span>
+            <span className="font-semibold text-heading">Proposed action:</span> {action.action ?? "none (reply only)"}
           </p>
           {action.args && (
-            <pre className="text-xs whitespace-pre-wrap break-all">{JSON.stringify(action.args, null, 2)}</pre>
+            <pre className="whitespace-pre-wrap break-all rounded-2xl bg-card px-4 py-3 text-xs ring-1 ring-border/70">{JSON.stringify(action.args, null, 2)}</pre>
           )}
-          {row.ops?.reason_for_pause && <p className="text-amber-600">Paused because: {row.ops.reason_for_pause}</p>}
+          {row.ops?.reason_for_pause && (
+            <p className="flex items-start gap-2 rounded-2xl border-2 border-foreground/70 bg-card px-3 py-2 text-heading">
+              <PauseCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span><span className="font-semibold">Needs Approval:</span> {row.ops.reason_for_pause}</span>
+            </p>
+          )}
           {row.ops?.critic_notes != null && (
             <p className="text-xs text-muted-foreground">
               Critic: {typeof row.ops.critic_notes === "string" ? row.ops.critic_notes : JSON.stringify(row.ops.critic_notes)}
@@ -66,25 +80,33 @@ export function RequestCard({ row, children }: { row: AssistRow; children?: Reac
           )}
           {row.ops?.reply_text && (
             <p className="whitespace-pre-wrap">
-              <span className="font-semibold">Draft reply to the customer:</span> {row.ops.reply_text}
+              <span className="font-semibold text-heading">Draft reply to the customer:</span> {row.ops.reply_text}
             </p>
           )}
-          {row.ops?.executed && <p className="text-green-700">Action executed.</p>}
-          {row.ops?.error && <p className="text-red-500">Ops error: {row.ops.error}</p>}
+          {row.ops?.executed && (
+            <p className="flex items-center gap-2 font-semibold text-heading">
+              <CheckCircle2 className="size-4 text-primary" aria-hidden /> Action executed.
+            </p>
+          )}
+          {row.ops?.error && <Notice tone="error">Ops error: {row.ops.error}</Notice>}
         </div>
       )}
 
       {children}
 
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span>{new Date(row.created_at).toLocaleString()}</span>
+      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <Clock className="size-3.5" aria-hidden />
+          {new Date(row.created_at).toLocaleString()}
+        </span>
         {row.ops_run_id && WAITING.has(row.status) && (
           <Button variant="outline" size="sm" onClick={refresh} disabled={busy}>
+            <RefreshCw aria-hidden />
             {busy ? "Checking..." : "Check status"}
           </Button>
         )}
       </div>
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <Notice tone="error">{error}</Notice>}
     </article>
   );
 }

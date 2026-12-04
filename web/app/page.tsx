@@ -1,58 +1,137 @@
-import { DeployButton } from "@/components/deploy-button";
-import { EnvVarWarning } from "@/components/env-var-warning";
 import { AuthButton } from "@/components/auth-button";
-import { Hero } from "@/components/hero";
-import { ThemeSwitcher } from "@/components/theme-switcher";
-import { ConnectSupabaseSteps } from "@/components/tutorial/connect-supabase-steps";
-import { SignUpUserSteps } from "@/components/tutorial/sign-up-user-steps";
-import { hasEnvVars } from "@/lib/utils";
+import { Brand } from "@/components/brand";
+import { Button } from "@/components/ui/button";
+import {
+  ArrowRight,
+  BookCheck,
+  Building2,
+  ClipboardCheck,
+  FileUp,
+  Lock,
+  MessageCircleQuestion,
+  ShieldQuestion,
+} from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
+const STEPS = [
+  { icon: FileUp, title: "Upload policies", text: "Returns, shipping, leave: your own documents, private to your company." },
+  { icon: MessageCircleQuestion, title: "Ask in plain words", text: "Answers quote the policy lines they used." },
+  { icon: ClipboardCheck, title: "Approve risky actions", text: "Refunds and cancellations wait for a person." },
+];
+
+const FEATURES = [
+  { icon: BookCheck, title: "Cited answers", text: "Every answer links to its sources, so staff can check it in one click." },
+  { icon: ShieldQuestion, title: "Refuses weak matches", text: "If the policy doesn't cover it, you get \"not in policy\", not a guess." },
+  { icon: Lock, title: "One company, one vault", text: "Row Level Security in the database keeps each company's data apart." },
+  { icon: Building2, title: "Built for teams", text: "Admins, agents and approvers each get the actions their role allows." },
+];
+
 export default function Home() {
   return (
-    <main className="min-h-screen flex flex-col items-center">
-      <div className="flex-1 w-full flex flex-col gap-20 items-center">
-        <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
-          <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
-            <div className="flex gap-5 items-center font-semibold">
-              <Link href={"/"}>Next.js Supabase Starter</Link>
-              <div className="flex items-center gap-2">
-                <DeployButton />
-              </div>
-            </div>
-            {!hasEnvVars ? (
-              <EnvVarWarning />
-            ) : (
-              <Suspense>
-                <AuthButton />
-              </Suspense>
-            )}
-          </div>
+    <main className="relative min-h-screen overflow-hidden">
+      <span aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full bg-accent" />
+      <span aria-hidden className="pointer-events-none absolute -left-24 top-[30rem] size-80 rounded-full bg-secondary" />
+
+      <div className="relative px-4 pt-4">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full bg-card/90 px-5 py-3 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.15)] ring-1 ring-border/70 backdrop-blur">
+          <Brand />
+          <Suspense>
+            <AuthButton />
+          </Suspense>
         </nav>
-        <div className="flex-1 flex flex-col gap-20 max-w-5xl p-5">
-          <Hero />
-          <main className="flex-1 flex flex-col gap-6 px-4">
-            <h2 className="font-medium text-xl mb-4">Next steps</h2>
-            {hasEnvVars ? <SignUpUserSteps /> : <ConnectSupabaseSteps />}
-          </main>
+      </div>
+
+      <section className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 lg:grid-cols-[1.2fr_1fr]">
+        <div className="flex flex-col gap-6">
+          <span className="w-fit rounded-full bg-card px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-heading ring-1 ring-sage/40">
+            Support copilot with human approval
+          </span>
+          <h1 className="text-5xl font-semibold leading-[1.05] sm:text-6xl">
+            Answers your team can <span className="relative whitespace-nowrap text-primary">trust<span aria-hidden className="absolute -bottom-1 left-0 h-3 w-full -rotate-1 rounded-full bg-sage/25" /></span>.
+          </h1>
+          <p className="max-w-xl text-lg leading-relaxed">
+            GovernedDesk answers staff questions from your own policy documents, with sources. It refuses when
+            the policy is silent, and risky actions wait for a person.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild size="lg">
+              <Link href="/auth/sign-up">
+                Try the demo <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/auth/login">Sign in</Link>
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground">Demo only: use made-up data. Usage is capped per day.</p>
         </div>
 
-        <footer className="w-full flex items-center justify-center border-t mx-auto text-center text-xs gap-8 py-16">
-          <p>
-            Powered by{" "}
-            <a
-              href="https://supabase.com/?utm_source=create-next-app&utm_medium=template&utm_term=nextjs"
-              target="_blank"
-              className="font-bold hover:underline"
-              rel="noreferrer"
-            >
-              Supabase
-            </a>
-          </p>
-          <ThemeSwitcher />
-        </footer>
-      </div>
+        {/* A sample answer, drawn with circles and pills */}
+        <div aria-hidden className="relative">
+          <span className="absolute -left-6 -top-6 size-20 rounded-full border-[6px] border-sage/30" />
+          <span className="absolute -bottom-5 -right-3 h-12 w-32 rotate-6 rounded-full bg-primary/10" />
+          <div className="relative flex flex-col gap-4 rounded-4xl bg-card p-7 shadow-[0_20px_50px_-20px_rgba(15,23,42,0.25)] ring-1 ring-border/70">
+            <div className="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-lg bg-secondary px-5 py-3 text-sm text-heading">
+              How long does a customer have to return an item?
+            </div>
+            <div className="w-fit max-w-[90%] rounded-3xl rounded-bl-lg bg-accent px-5 py-3 text-sm text-heading ring-1 ring-sage/30">
+              30 days from delivery, unused and in original packaging <span className="font-bold text-primary">[1]</span>.
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <span className="flex items-center gap-2 rounded-full bg-background px-3 py-1.5 text-xs ring-1 ring-border">
+                <span className="grid size-5 place-items-center rounded-full bg-primary text-[10px] font-bold text-white">1</span>
+                Returns policy
+              </span>
+              <span className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-heading ring-1 ring-sage/50">
+                <BookCheck className="size-3.5 text-primary" /> Answered from policy
+              </span>
+            </div>
+            <div className="flex items-center gap-3 rounded-full border-2 border-foreground/70 px-4 py-2 text-xs font-semibold text-heading">
+              <ClipboardCheck className="size-4" /> Refund of $40: Needs Approval
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="relative mx-auto max-w-6xl px-6 pb-16">
+        <h2 className="mb-8 text-center text-3xl font-semibold">How it works</h2>
+        <ol className="grid gap-6 md:grid-cols-3">
+          {STEPS.map(({ icon: Icon, title, text }, i) => (
+            <li key={title} className="relative flex flex-col items-center gap-4 rounded-4xl bg-card px-6 pb-8 pt-10 text-center ring-1 ring-border/70">
+              <span className="absolute -top-5 grid size-10 place-items-center rounded-full bg-primary font-display font-bold text-primary-foreground shadow-lg shadow-primary/20">
+                {i + 1}
+              </span>
+              <span className="grid size-16 place-items-center rounded-full bg-accent ring-1 ring-sage/40">
+                <Icon className="size-7 text-primary" aria-hidden />
+              </span>
+              <h3 className="text-lg font-semibold">{title}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="relative mx-auto max-w-6xl px-6 pb-20">
+        <div className="grid gap-6 rounded-[2.5rem] bg-card p-8 ring-1 ring-border/70 sm:grid-cols-2 sm:p-12">
+          {FEATURES.map(({ icon: Icon, title, text }) => (
+            <div key={title} className="flex gap-4">
+              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-secondary">
+                <Icon className="size-5 text-primary" aria-hidden />
+              </span>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-lg font-semibold">{title}</h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer className="relative mx-auto mb-8 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-full bg-card px-6 py-4 text-xs text-muted-foreground ring-1 ring-border/70">
+        <span>GovernedDesk, a portfolio project by Pranav Thota.</span>
+        <span className="rounded-full bg-secondary px-3 py-1">All demo data is synthetic</span>
+      </footer>
     </main>
   );
 }

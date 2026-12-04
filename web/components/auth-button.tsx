@@ -10,10 +10,19 @@ export async function AuthButton() {
   const { data } = await supabase.auth.getClaims();
 
   const user = data?.claims;
+  const email = typeof user?.email === "string" ? user.email : "";
 
   return user ? (
-    <div className="flex items-center gap-4">
-      Hey, {user.email}!
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden
+        className="grid size-9 place-items-center rounded-full bg-accent font-display font-semibold uppercase text-heading ring-1 ring-sage/40"
+      >
+        {email.slice(0, 1) || "?"}
+      </span>
+      <span className="hidden max-w-40 truncate text-sm md:inline" title={email}>
+        {email}
+      </span>
       <LogoutButton />
     </div>
   ) : (

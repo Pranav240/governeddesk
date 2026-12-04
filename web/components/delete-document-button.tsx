@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -45,10 +46,11 @@ export function DeleteDocumentButton({
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <Button variant="outline" size="sm" onClick={onDelete} disabled={busy}>
+      <Button variant="destructive" size="sm" onClick={onDelete} disabled={busy}>
+        <Trash2 aria-hidden />
         {busy ? "Deleting..." : "Delete"}
       </Button>
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="max-w-60 text-right text-xs font-semibold text-heading">Problem: {error}</p>}
     </div>
   );
 }
