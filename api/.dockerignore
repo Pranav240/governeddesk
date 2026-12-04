@@ -1,0 +1,12 @@
+# Keep secrets, local caches and non-runtime code out of the image.
+.env
+.env.*
+!.env.example
+.venv
+.pytest_cache
+__pycache__
+**/__pycache__
+eval
+tests
+tune
+README.md
