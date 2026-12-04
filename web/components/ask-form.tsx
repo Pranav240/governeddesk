@@ -65,15 +65,9 @@ export function AskForm({ companyId }: { companyId: string }) {
             )}
             {result.usage?.fallback && (
               <p className="mt-2 text-sm text-amber-600">
-                Answered by the backup model ({result.usage.model}). Check it against the sources.
+                Answered by the backup model. Check it against the sources.
               </p>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">
-              {result.usage && `${result.usage.model} · `}
-              {result.latency_ms} ms
-              {result.usage && ` · ${result.usage.input_tokens + result.usage.output_tokens} tokens · $${result.usage.cost_usd.toFixed(5)}`}
-              {result.top_similarity !== null && ` · best match ${result.top_similarity.toFixed(2)}`}
-            </p>
           </div>
 
           {!result.refused && result.sources.length > 0 && (
