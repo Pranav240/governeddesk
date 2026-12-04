@@ -1,12 +1,16 @@
 """Week 8: daily caps on model calls (migration 20261204000000_model_usage.sql).
 
 Before a model-calling request, reserve() checks three limits in the database and records the
-call; afterwards, record_cost() writes what it cost. Limits come from env vars (config.py):
+call; afterwards, record() writes its cost, outcome and latency. Limits come from env vars (config.py):
 USER_DAILY_CALLS, DAILY_BUDGET_USD, TOTAL_BUDGET_USD.
 """
 
+import logging
+
 from .config import get_settings
 from .supa import admin_client
+
+log = logging.getLogger(__name__)
 
 MESSAGES = {
     "user_daily_calls": "You have used today's question limit. Try again tomorrow (UTC).",
@@ -34,6 +38,14 @@ def reserve(user_id: str, company_id: str, route: str) -> int:
     return res.data["id"]
 
 
-def record_cost(usage_id: int, cost_usd: float | None) -> None:
-    if cost_usd:
-        admin_client().table("model_usage").update({"cost_usd": round(cost_usd, 6)}).eq("id", usage_id).execute()
+def record(usage_id: int, cost_usd: float | None, outcome: str | None, latency_ms: int) -> None:
+    """After the call: what it cost, what it produced (for the pilot report) and how long it took."""
+    row = {"cost_usd": round(cost_usd or 0.0, 6), "outcome": (outcome or "")[:60] or None, "latency_ms": latency_ms}
+    try:
+        admin_client().table("model_usage").update(row).eq("id", usage_id).execute()
+    except Exception as e:  # the user already has their answer; a lost usage row must not turn it into a 500
+        log.error("could not record usage row %s: %s", usage_id, type(e).__name__)
+
+
+def ask_outcome(result: dict) -> str:
+    return f"refused:{result.get('reason')}" if result.get("refused") else "answered"

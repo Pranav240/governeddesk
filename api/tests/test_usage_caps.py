@@ -33,7 +33,8 @@ def api(monkeypatch):
         return {"id": "r1", "status": "answered", "cost_usd": 0.0105}
 
     monkeypatch.setattr(usage, "reserve", fake_reserve)
-    monkeypatch.setattr(usage, "record_cost", lambda usage_id, cost: log["costs"].append((usage_id, cost)))
+    monkeypatch.setattr(usage, "record",
+                        lambda usage_id, cost, outcome, ms: log["costs"].append((usage_id, cost, outcome, ms >= 0)))
     monkeypatch.setattr(main, "answer_question", fake_answer)
     monkeypatch.setattr(assist, "handle", fake_handle)
     yield TestClient(main.app), log
@@ -45,7 +46,7 @@ def test_ask_reserves_then_records_cost(api):
     res = client.post("/ask", json={"company_id": "c1", "question": "Refunds?"}, headers=AUTH)
     assert res.status_code == 200
     assert log["reserved"] == [("u1", "c1", "ask")]
-    assert log["costs"] == [(41, 0.0021)]
+    assert log["costs"] == [(41, 0.0021, "answered", True)]
 
 
 def test_assist_reserves_then_records_cost(api):
@@ -53,7 +54,7 @@ def test_assist_reserves_then_records_cost(api):
     res = client.post("/assist", json={"company_id": "c1", "text": "Refund order 5"}, headers=AUTH)
     assert res.status_code == 200
     assert log["reserved"] == [("u1", "c1", "assist")]
-    assert log["costs"] == [(41, 0.0105)]
+    assert log["costs"] == [(41, 0.0105, "answered", True)]
 
 
 @pytest.mark.parametrize("reason", ["user_daily_calls", "daily_budget", "total_budget"])
@@ -84,3 +85,8 @@ def test_caps_default_on(monkeypatch):
     s = get_settings()
     assert (s.user_daily_calls, s.daily_budget_usd, s.total_budget_usd) == (20, 0.20, 2.00)
     get_settings.cache_clear()
+
+
+def test_ask_outcome_names_the_refusal_reason():
+    assert usage.ask_outcome({"refused": False}) == "answered"
+    assert usage.ask_outcome({"refused": True, "reason": "weak_match"}) == "refused:weak_match"

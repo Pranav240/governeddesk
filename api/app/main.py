@@ -1,6 +1,7 @@
 """GovernedDesk API: ingestion and cited answers (week 2), agent search (week 5),
 the staff assistant and approval decisions (week 6)."""
 
+import time
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -77,6 +78,10 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=1000)
 
 
+def _ms(started: float) -> int:
+    return round((time.perf_counter() - started) * 1000)
+
+
 def _reserve(caller: Caller, company_id: str, route: str) -> int:
     """Count one model call against the caps (app/usage.py), or answer 429."""
     try:
@@ -91,8 +96,9 @@ def ask(body: AskRequest, caller: Caller = Depends(current_user)) -> dict:
     if not assist.role_in(caller.token, caller.user_id, body.company_id):
         raise HTTPException(404, "Company not found.")
     usage_id = _reserve(caller, body.company_id, "ask")
+    started = time.perf_counter()
     result = answer_question(caller.token, body.company_id, body.question.strip())
-    usage.record_cost(usage_id, (result.get("usage") or {}).get("cost_usd"))
+    usage.record(usage_id, (result.get("usage") or {}).get("cost_usd"), usage.ask_outcome(result), _ms(started))
     return result
 
 
@@ -133,8 +139,9 @@ def assist_route(body: AssistRequest, caller: Caller = Depends(current_user)) ->
         raise HTTPException(404, "Company not found.")
     email = (body.customer_email or "").strip() or None
     usage_id = _reserve(caller, body.company_id, "assist")
+    started = time.perf_counter()
     saved = assist.handle(caller.token, caller.user_id, body.company_id, body.text.strip(), email)
-    usage.record_cost(usage_id, saved.get("cost_usd"))
+    usage.record(usage_id, saved.get("cost_usd"), saved.get("status"), _ms(started))
     return saved
 
 
