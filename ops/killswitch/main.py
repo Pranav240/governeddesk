@@ -42,13 +42,25 @@ def can_detach() -> bool:
     return NEEDED in got
 
 
+def parse(data: dict) -> dict:
+    msg = json.loads(base64.b64decode(data["message"]["data"]).decode())
+    if not isinstance(msg, dict):
+        raise ValueError("not a JSON object")
+    return msg
+
+
 def over_budget(msg: dict) -> bool:
     return float(msg.get("costAmount", 0)) >= float(msg.get("budgetAmount", float("inf")))
 
 
 @functions_framework.cloud_event
 def stop_billing(event) -> None:
-    msg = json.loads(base64.b64decode(event.data["message"]["data"]).decode())
+    try:
+        msg = parse(event.data)
+    except (KeyError, ValueError) as e:
+        # Acknowledge and drop: raising would make Pub/Sub retry the same bad message for days.
+        print(f"Ignored a message that is not budget JSON: {type(e).__name__}")
+        return
     cost, budget = msg.get("costAmount"), msg.get("budgetAmount")
     if msg.get("dryRun"):
         print(f"DRY RUN: cost {cost} / budget {budget}; can detach billing: {can_detach()}")

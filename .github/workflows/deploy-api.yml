@@ -1,0 +1,66 @@
+# Week 8 CI/CD: test the API, build it with Cloud Build, deploy it to Cloud Run (Mumbai).
+# Keyless: GitHub's OIDC token is exchanged for a short-lived Google token (Workload Identity
+# Federation). The pool only trusts this repo on main or week8-deploy; it impersonates gd-deploy,
+# which can only submit builds, deploy this one service and act as gd-build / gd-api.
+# Actions are pinned to commit SHAs (releases older than 2 weeks).
+name: deploy-api
+
+on:
+  push:
+    branches: [main, week8-deploy]
+    paths: ["api/**", "cloudbuild.yaml", ".gcloudignore", ".github/workflows/deploy-api.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+env:
+  PROJECT: governeddesk
+  REGION: asia-south1
+  SERVICE: governeddesk-api
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.24"
+      - name: Offline API tests
+        working-directory: api
+        run: |
+          uv sync --locked
+          uv run pytest -q
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: projects/316066966951/locations/global/workloadIdentityPools/github/providers/github-oidc
+          service_account: gd-deploy@governeddesk.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Build image (Cloud Build)
+        run: |
+          TAG="${GITHUB_SHA::7}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          gcloud builds submit . --project "$PROJECT" --region "$REGION" --config cloudbuild.yaml \
+            --substitutions "_TAG=$TAG" \
+            --service-account "projects/$PROJECT/serviceAccounts/gd-build@$PROJECT.iam.gserviceaccount.com" \
+            --default-buckets-behavior regional-user-owned-bucket
+      - name: Deploy new revision (other settings are kept)
+        run: |
+          gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" \
+            --image "$REGION-docker.pkg.dev/$PROJECT/governeddesk/api:$TAG"
+      - name: Health check
+        run: |
+          URL=$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format 'value(status.url)')
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 "$URL/health"
