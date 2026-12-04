@@ -34,6 +34,12 @@ jobs:
           version: "0.11.24"
       - name: Offline API tests
         working-directory: api
+        # Dummy values: app.main reads settings at import. Locally litellm's import loads api/.env;
+        # CI has no .env. Every test fakes Supabase and the model, so nothing real is called.
+        env:
+          SUPABASE_URL: http://supabase.invalid
+          SUPABASE_PUBLISHABLE_KEY: dummy
+          SUPABASE_SECRET_KEY: dummy
         run: |
           uv sync --locked
           uv run pytest -q
