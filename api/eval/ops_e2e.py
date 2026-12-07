@@ -8,6 +8,17 @@ links it to the Ops tenant, uploads the Ops repo's 27 policy docs, sends request
 /assist, waits for webhooks (no polling of the Ops agent), decides through the API, then
 deletes everything it created here. Ops runs stay in the Ops agent's own database.
 Writes docs/eval-week6-ops.md. Costs money (Anthropic): roughly $0.01-0.03 per Ops run.
+
+Week 11, against the cloud (the Ops agent on Cloud Run):
+
+    uv run --env-file .env python -m eval.ops_e2e --demo --api https://governeddesk-api-316066966951.asia-south1.run.app
+
+--demo uses the shared demo company (setup_demo.py) instead of making one: "brightcart" can be
+linked to only one company. The approver joins through join_demo_company(), like a visitor; staff
+is added as an agent. Cleanup deletes this run's requests and users, never the demo company or its
+documents. Each Ops run is booked at OPS_RUN_BOOKED_USD against the caps, so the 4 runs here need
+room in DAILY_BUDGET_USD. The refunds stay in the cloud mock shop until ops-api restarts.
+Writes docs/eval-week11-ops-cloud-e2e.md.
 """
 
 import argparse
@@ -71,6 +82,7 @@ def main():
     parser.add_argument("--kb", default=str(DEFAULT_KB), help="the Ops repo's policy folder")
     parser.add_argument("--tenant", default="brightcart")
     parser.add_argument("--timeout", type=int, default=240)
+    parser.add_argument("--demo", action="store_true", help="use the shared demo company (cloud run)")
     args = parser.parse_args()
     api, kb = args.api.rstrip("/"), Path(args.kb)
     if len(list(kb.glob("POL-*.md"))) != 27:
@@ -78,20 +90,31 @@ def main():
 
     s = get_settings()
     admin = create_client(s.supabase_url, s.secret_key, OPTS)
-    created = {"users": [], "companies": [], "files": []}
+    created = {"users": [], "companies": [], "files": [], "requests": []}
     run = int(time.time())
     results, checks = [], []
     try:
         owner = make_user(admin, s, "ops-owner", run, created)
         staff = make_user(admin, s, "ops-staff", run, created)
-        co = owner["client"].rpc("create_company", {"company_name": f"Brightcart {run}"}).execute().data
-        created["companies"].append(co)
+        if args.demo:
+            co = owner["client"].rpc("demo_company_id").execute().data
+            if not co:
+                raise SystemExit("no demo company: run eval/setup_demo.py first")
+            owner["client"].rpc("join_demo_company", {"cid": co}).execute()
+            role = (admin.table("memberships").select("role").eq("company_id", co)
+                    .eq("user_id", owner["id"]).execute().data)
+            checks.append(("the approver joined the demo company as approver",
+                           role == [{"role": "approver"}]))
+        else:
+            co = owner["client"].rpc("create_company", {"company_name": f"Brightcart {run}"}).execute().data
+            created["companies"].append(co)
+            admin.table("ops_links").insert({"company_id": co, "ops_tenant_id": args.tenant}).execute()
         admin.table("memberships").insert({"company_id": co, "user_id": staff["id"], "role": "agent"}).execute()
-        admin.table("ops_links").insert({"company_id": co, "ops_tenant_id": args.tenant}).execute()
-        docs = upload_docs(owner, co, kb, BUCKET, created)
-        for doc_id in docs:
-            post(api, f"/ingest/{doc_id}", owner["token"]).raise_for_status()
-        print(f"company ready: {len(docs)} docs", flush=True)
+        if not args.demo:
+            docs = upload_docs(owner, co, kb, BUCKET, created)
+            for doc_id in docs:
+                post(api, f"/ingest/{doc_id}", owner["token"]).raise_for_status()
+            print(f"company ready: {len(docs)} docs", flush=True)
 
         for case in CASES:
             t0 = time.monotonic()
@@ -99,6 +122,7 @@ def main():
                      {"company_id": co, "text": case["text"], "customer_email": case.get("email")})
             r.raise_for_status()
             row = r.json()
+            created["requests"].append(row["id"])
             assist_s = time.monotonic() - t0
             waited = 0.0
             if row["status"] not in SETTLED:
@@ -170,6 +194,8 @@ def main():
         seen = other["client"].table("assist_requests").select("id").eq("company_id", co).execute().data
         checks.append(("another company's admin reads none of these requests", seen == []))
     finally:
+        if created["requests"]:  # created_by is set null on user delete: rows would stay in the demo
+            admin.table("assist_requests").delete().in_("id", created["requests"]).execute()
         if created["files"]:
             admin.storage.from_(BUCKET).remove(created["files"])
         if created["companies"]:
@@ -177,13 +203,14 @@ def main():
         for uid in created["users"]:
             admin.auth.admin.delete_user(uid)
 
-    write_report(run, results, checks)
+    write_report(run, results, checks, cloud=args.demo, api=api)
 
 
-def write_report(run, results, checks):
+def write_report(run, results, checks, cloud=False, api=""):
+    name = "week11-ops-cloud-e2e" if cloud else "week6-ops"
     out_dir = HERE / "results"
     out_dir.mkdir(exist_ok=True)
-    (out_dir / "week6-ops.json").write_text(json.dumps({"results": results, "checks": checks}, indent=2),
+    (out_dir / f"{name}.json").write_text(json.dumps({"results": results, "checks": checks}, indent=2),
                                             encoding="utf-8")
     ok = sum(r["status"] == r["expect"] and r.get("after", r.get("after_expect")) == r.get("after_expect")
              for r in results)
@@ -193,10 +220,14 @@ def write_report(run, results, checks):
         "after_expect" in r and r.get("resume_s") is None for r in results)
     cost_a = sum(r["assist_cost"] for r in results)
     cost_o = sum(r["ops_cost"] for r in results)
+    where = (f"Against the cloud: {api} and the Ops agent on Cloud Run (private, Neon database), "
+             "in the shared demo company. Throwaway users and their requests, deleted after the run. "
+             if cloud else "Throwaway users and company, deleted after the run. ")
     lines = [
-        "# Week 6: end-to-end with the Ops Automation Agent",
+        "# Week 11: end-to-end with the Ops agent on Cloud Run" if cloud
+        else "# Week 6: end-to-end with the Ops Automation Agent",
         "",
-        f"Run {run}, {dt.date.today()}. Throwaway users and company, deleted after the run. "
+        f"Run {run}, {dt.date.today()}. {where}"
         "The Ops agent's mock shop is synthetic (Brightcart). Status changes reached our database "
         "only through webhooks: the script read our own row, never the Ops agent.",
         "",
@@ -224,7 +255,7 @@ def write_report(run, results, checks):
         lines.append(f"- **{r['id']}** {r['status']}: pause={r['pause']!r}; executed={r['executed']}; "
                      f"reply={r['reply']!r}; answer={r['answer']!r}; reason={r['reason']!r}; "
                      f"error={r['ops_error']!r}")
-    path = REPO / "docs" / "eval-week6-ops.md"
+    path = REPO / "docs" / ("eval-week11-ops-cloud-e2e.md" if cloud else "eval-week6-ops.md")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {path}")
 
