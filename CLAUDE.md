@@ -75,6 +75,9 @@ Every tool needs a real job and a measured result, or it does not go on the resu
   `api/app/usage.py` (migration 20261204000000). GCP project `governeddesk`, region asia-south1; web on Vercel
   (production branch `main`, the GitHub default; API deploys only on push to `main`. Never push `main`
   from the laptop: merge on GitHub). Write-up: `docs/eval-week8-deploy.md`.
+- Week 9: Gemini 3.8 Flash on Vertex AI (`global`) as `FALLBACK_MODEL` for `/ask`, login via the gd-api service
+  account (laptop: `gcloud auth application-default login`); `llm.check_prices()` refuses paid models with no price.
+  Eval flags `--fallback`, `--main-down` (failover test). Write-up: `docs/eval-week9-vertex.md`, decision 21.
 - `docs/decisions.md` design decisions and why
 
 ## Security rules
