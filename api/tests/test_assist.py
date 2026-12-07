@@ -92,6 +92,7 @@ def env(monkeypatch):
 
     monkeypatch.setattr(ops_client, "start_run", start_run)
     monkeypatch.setattr(ops_client, "decide", decide)
+    monkeypatch.setattr(assist, "book_ops_run", lambda user_id, company_id: calls.append(("book", user_id)))
     return data, calls, monkeypatch
 
 
@@ -135,7 +136,31 @@ def test_ops_request_is_sent_with_our_row_id(env):
     agent(mp, route="ops", ops_summary="refund order 1011")
     row = assist.handle("t", "u1", "c1", "Refund ORD-1011", "farid@example.com")
     assert row["status"] == "ops_queued" and row["ops_run_id"] == "run-1"
-    assert calls == [("start", row["id"], "brightcart", "farid@example.com")]
+    assert calls == [("book", "u1"), ("start", row["id"], "brightcart", "farid@example.com")]
+
+
+def test_ops_run_over_the_caps_is_not_sent(env):
+    _, calls, mp = env
+    agent(mp, route="ops", ops_summary="refund order 1011")
+    mp.setattr(assist, "book_ops_run", lambda user_id, company_id: "The demo has used today's model budget.")
+    row = assist.handle("t", "u1", "c1", "Refund ORD-1011", "farid@example.com")
+    assert row["status"] == "ops_send_failed" and "today's model budget" in row["reason"]
+    assert calls == []  # nothing reached the Ops agent
+
+
+def test_ops_run_is_booked_at_its_worst_case_cost(monkeypatch):
+    booked = []
+    monkeypatch.setattr(assist.usage, "reserve", lambda user_id, company_id, route: booked.append(route) or 7)
+    monkeypatch.setattr(assist.usage, "record", lambda uid, cost, outcome, ms: booked.append((uid, cost, outcome)))
+    monkeypatch.setattr(assist, "get_settings", lambda: type("S", (), {"ops_run_booked_usd": 0.05})())
+    assert assist.book_ops_run("u1", "c1") is None
+    assert booked == ["assist", (7, 0.05, "ops_run")]
+
+    def full(user_id, company_id, route):
+        raise assist.usage.LimitReached("daily_budget")
+
+    monkeypatch.setattr(assist.usage, "reserve", full)
+    assert "today's model budget" in assist.book_ops_run("u1", "c1")
 
 
 def test_ops_request_needs_email_and_link(env):

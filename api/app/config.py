@@ -42,6 +42,9 @@ class Settings:
     user_daily_calls: int
     daily_budget_usd: float
     total_budget_usd: float
+    # Week 11: each Ops agent run is booked at this cost (its per-run spend limit), since its real
+    # cost is spent in the Ops service and never comes back to this table.
+    ops_run_booked_usd: float
 
 
 def _need(name: str) -> str:
@@ -77,4 +80,5 @@ def get_settings() -> Settings:
         user_daily_calls=int(os.environ.get("USER_DAILY_CALLS", "20")),
         daily_budget_usd=float(os.environ.get("DAILY_BUDGET_USD", "0.20")),
         total_budget_usd=float(os.environ.get("TOTAL_BUDGET_USD", "2.00")),
+        ops_run_booked_usd=float(os.environ.get("OPS_RUN_BOOKED_USD", "0.05")),
     )
