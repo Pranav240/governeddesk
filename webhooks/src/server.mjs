@@ -11,6 +11,7 @@ import { createServer } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import { handleWebhook } from './handler.mjs';
 import { sign } from './verify.mjs';
+import { makeIdTokenHeader } from './idtoken.mjs';
 
 const need = (name) => {
   const v = process.env[name];
@@ -21,6 +22,7 @@ const SUPABASE_URL = need('SUPABASE_URL');
 const SECRET_KEY = need('SUPABASE_SECRET_KEY');
 const OPS_API_URL = need('OPS_API_URL').replace(/\/$/, '');
 const HMAC_SECRET = need('OPS_HMAC_SECRET');
+const idTokenHeader = makeIdTokenHeader(process.env.OPS_ID_TOKEN_AUDIENCE || ''); // set on Cloud Run only
 const PORT = Number(process.env.PORT || 8200);
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY = 64 * 1024;
@@ -57,7 +59,7 @@ const db = {
 async function opsGetRun(runId) {
   const ts = String(Math.floor(Date.now() / 1000));
   const res = await fetch(`${OPS_API_URL}/runs/${encodeURIComponent(runId)}`, {
-    headers: { 'X-Timestamp': ts, 'X-Signature': sign(HMAC_SECRET, ts, Buffer.alloc(0)) },
+    headers: { 'X-Timestamp': ts, 'X-Signature': sign(HMAC_SECRET, ts, Buffer.alloc(0)), ...(await idTokenHeader()) },
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`GET run: HTTP ${res.status}`);

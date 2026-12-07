@@ -3,17 +3,25 @@
 Same scheme as its api/signing.py: X-Timestamp (Unix seconds) and
 X-Signature: sha256=<hex HMAC-SHA256 of "<timestamp>.<raw body>">; GET signs an empty body.
 The shared secret is OPS_HMAC_SECRET in api/.env, never in the browser.
+
+In the cloud the Ops agent's Cloud Run service is private (IAM invoker): when OPS_ID_TOKEN_AUDIENCE
+is set (its URL), each call also carries a Google ID token for this service's own service account in
+X-Serverless-Authorization. Cloud Run checks and strips it, so the HMAC headers reach the app as before.
 """
 
 import hashlib
 import hmac
 import json
 import os
+import threading
 import time
 
 import httpx
 
 TIMEOUT_S = 15
+TOKEN_REFRESH_S = 300  # get a new ID token when the cached one has less than 5 minutes left
+_token_lock = threading.Lock()
+_token_cache: dict = {"audience": None, "token": None, "exp": 0.0}
 
 
 class OpsUnavailable(Exception):
@@ -36,11 +44,36 @@ def _config() -> tuple[str, str]:
     return url, secret
 
 
+def _fetch_id_token(audience: str) -> tuple[str, float]:
+    """(token, expiry as Unix time) from the service account Cloud Run runs as (metadata server)."""
+    from google.auth import jwt
+    from google.auth.transport.requests import Request
+    from google.oauth2 import id_token
+
+    token = id_token.fetch_id_token(Request(), audience)
+    return token, float(jwt.decode(token, verify=False)["exp"])
+
+
+def _id_token_header() -> dict:
+    audience = os.environ.get("OPS_ID_TOKEN_AUDIENCE", "").strip()
+    if not audience:
+        return {}  # laptop: the Ops agent runs locally with no IAM in front
+    with _token_lock:
+        c = _token_cache
+        if c["audience"] != audience or c["exp"] - TOKEN_REFRESH_S < time.time():
+            try:
+                c["token"], c["exp"] = _fetch_id_token(audience)
+            except Exception as e:
+                raise OpsUnavailable(f"no Google ID token ({type(e).__name__})") from e
+            c["audience"] = audience
+        return {"X-Serverless-Authorization": f"Bearer {c['token']}"}
+
+
 def _call(method: str, path: str, payload: dict | None = None, client: httpx.Client | None = None) -> dict:
     url, secret = _config()
     body = b"" if payload is None else json.dumps(payload, separators=(",", ":")).encode()
     ts = str(int(time.time()))
-    headers = {"X-Timestamp": ts, "X-Signature": sign(secret, ts, body)}
+    headers = {"X-Timestamp": ts, "X-Signature": sign(secret, ts, body), **_id_token_header()}
     if payload is not None:
         headers["Content-Type"] = "application/json"
     try:
