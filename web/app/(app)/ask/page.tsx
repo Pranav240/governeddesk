@@ -6,7 +6,7 @@ import { AskForm } from "@/components/ask-form";
 import { Loading, PageHeader } from "@/components/page-header";
 
 async function Ask() {
-  const { company } = await getMyCompany();
+  const { company, userId } = await getMyCompany();
   if (!company) redirect("/onboarding");
 
   return (
@@ -15,7 +15,7 @@ async function Ask() {
         Answers come only from your company&apos;s processed documents, with sources. If nothing matches
         well, you get &quot;I can&apos;t answer&quot; instead of a guess.
       </PageHeader>
-      <AskForm companyId={company.id} />
+      <AskForm companyId={company.id} userId={userId} />
     </>
   );
 }
