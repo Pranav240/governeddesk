@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Building2, FileUp, MessageCircleQuestion } from "lucide-react";
+import { Building2, FileUp, MessageCircleQuestion, Store } from "lucide-react";
 import { getMyCompany } from "@/lib/company";
 import { CreateCompanyForm } from "@/components/create-company-form";
+import { JoinDemoButton } from "@/components/join-demo-button";
 import { Loading, PageHeader, Panel } from "@/components/page-header";
 
 const NEXT = [
@@ -12,14 +13,25 @@ const NEXT = [
 ];
 
 async function Onboarding() {
-  const { company } = await getMyCompany();
+  const { supabase, company } = await getMyCompany();
   if (company) redirect("/documents");
+  const { data: demoId } = await supabase.rpc("demo_company_id");
 
   return (
     <>
       <PageHeader icon={Building2} tag="Welcome" title="Create your company">
         You are not in a company yet. Create one to start uploading policy documents.
       </PageHeader>
+      {demoId && (
+        <Panel title="Or try the demo shop" marker={<Store className="size-4" aria-hidden />}>
+          <p className="-mt-2 text-sm text-muted-foreground">
+            Join Brightcart, a made-up online shop, as an approver. Send customer requests to its Ops agent
+            and approve, edit or reject the refunds it proposes. The demo is shared: everyone who joins sees
+            the same requests, so do not type personal information.
+          </p>
+          <JoinDemoButton demoId={demoId as string} />
+        </Panel>
+      )}
       <div className="grid gap-8 md:grid-cols-2">
         <Panel title="Company name" marker={1}>
           <CreateCompanyForm />

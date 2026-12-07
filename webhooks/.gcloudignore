@@ -1,0 +1,6 @@
+# What `gcloud builds submit webhooks` uploads: the receiver code only. .env never leaves the laptop.
+.env
+.env.*
+!.env.example
+node_modules/
+test/

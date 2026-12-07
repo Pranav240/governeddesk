@@ -16,7 +16,7 @@ async function Assist() {
         Actions on an order go to the Ops agent, and risky ones wait for an approver. Complaints, threats
         and anything unusual go to a person.
       </PageHeader>
-      <AssistForm companyId={company.id} />
+      <AssistForm companyId={company.id} isDemo={company.isDemo} />
     </>
   );
 }

@@ -15,7 +15,7 @@ from gd_agents.guarded_runner import BLOCKED_REASON
 from gd_agents.plain_runner import run_one
 from gd_agents.spec import PolicySearch
 
-from . import ops_client
+from . import ops_client, usage
 from .answer import candidates
 from .config import get_settings
 from .llm import model_name
@@ -113,8 +113,25 @@ def handle(token: str, user_id: str, company_id: str, text: str, customer_email:
             row["status"] = "ops_needs_email"
     saved = db.table("assist_requests").insert(row).execute().data[0]
     if saved["status"] == "ops_queued":
+        limit = book_ops_run(user_id, company_id)
+        if limit:
+            return db.table("assist_requests").update(
+                {"status": "ops_send_failed", "reason": f"Not sent to the Ops agent: {limit}"}
+            ).eq("id", saved["id"]).execute().data[0]
         saved = send_to_ops(saved, link["ops_tenant_id"])
     return saved
+
+
+def book_ops_run(user_id: str, company_id: str) -> str | None:
+    """Week 11: the Ops agent spends the same Anthropic credits, so each run counts against the caps
+    as one more call at its worst-case cost (the Ops service's LLM_MAX_SPEND_PER_RUN_USD).
+    None if booked, else the limit message."""
+    try:
+        usage_id = usage.reserve(user_id, company_id, "assist")
+    except usage.LimitReached as e:
+        return str(e)
+    usage.record(usage_id, get_settings().ops_run_booked_usd, "ops_run", 0)
+    return None
 
 
 def send_to_ops(saved: dict, tenant_id: str) -> dict:
