@@ -1,6 +1,6 @@
 // GovernedDesk: Row Level Security test against your real Supabase project.
 // Run from the repo root:  npm run test:rls
-// Creates 3 throwaway users and up to 5 companies, runs 42 checks, then deletes everything.
+// Creates 4 throwaway users and up to 6 companies, runs 49 checks, then deletes everything.
 
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -223,6 +223,41 @@ try {
   check('42 A cannot reserve calls or delete usage rows directly',
     !!r42.error && (r42b.data?.length ?? 0) === 0 && useStill.data?.length === 1);
   await admin.from('model_usage').delete().eq('id', use.data.id);
+
+  // ---- week 11: shared demo company (visitors join as approvers) ----
+  // A throwaway demo company of the test's own; the real demo (older) stays untouched.
+  const demo = await admin.from('companies').insert({ name: `Demo ${run}`, is_demo: true }).select('id').single();
+  if (demo.error) throw new Error(`demo company: ${demo.error.message}`);
+  const coDemo = demo.data.id; created.companies.push(coDemo);
+  const demoDoc = await admin.from('documents')
+    .insert({ company_id: coDemo, title: 'Demo policy', storage_path: `${coDemo}/demo-policy.txt`, uploaded_by: null })
+    .select('id').single();
+  if (demoDoc.error) throw new Error(`demo document: ${demoDoc.error.message}`);
+  const d = await makeUser('d'); // visitor with no company
+
+  const r43 = await d.client.rpc('join_demo_company', { cid: coA });
+  check('43 A visitor cannot join a company that is not a demo', !!r43.error);
+  const r44 = await d.client.rpc('join_demo_company', { cid: coDemo });
+  const dRole = await d.client.from('memberships').select('role').eq('company_id', coDemo).eq('user_id', d.id);
+  check('44 A visitor joins the demo company as approver only',
+    !r44.error && dRole.data?.length === 1 && dRole.data[0].role === 'approver', JSON.stringify(r44.error ?? dRole.data));
+  const r45a = await d.client.from('documents')
+    .insert({ company_id: coDemo, title: 'x', storage_path: `${coDemo}/x.txt`, uploaded_by: d.id }).select();
+  const r45b = await d.client.from('documents').delete().eq('id', demoDoc.data.id).select();
+  const demoDocStill = await admin.from('documents').select('id').eq('id', demoDoc.data.id);
+  check('45 Demo approver cannot add or delete demo documents',
+    !!r45a.error && (r45b.data?.length ?? 0) === 0 && demoDocStill.data?.length === 1);
+  const r46a = await d.client.from('documents').select('id').eq('company_id', coDemo);
+  check('46 Demo member reads demo documents but not company A',
+    r46a.data?.length === 1 && none(await d.client.from('documents').select('id').eq('company_id', coA)));
+  const r47 = await a.client.from('companies').update({ is_demo: true }).eq('id', coA).select();
+  const aStillNotDemo = await admin.from('companies').select('is_demo').eq('id', coA).single();
+  check('47 Admin A cannot turn own company into a demo',
+    (r47.data?.length ?? 0) === 0 && aStillNotDemo.data?.is_demo === false);
+  const r48 = await a.client.rpc('join_demo_company', { cid: coDemo });
+  check('48 A user who already has a company cannot join the demo', !!r48.error);
+  const r49 = await anonClient.rpc('join_demo_company', { cid: coDemo });
+  check('49 Signed-out user cannot join the demo', !!r49.error);
 
   // ---- company limit: max 3 as admin (A already has 1) ----
   for (const n of [2, 3]) {
