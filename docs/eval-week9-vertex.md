@@ -76,6 +76,24 @@ Total spent on this work: about $0.10 on Gemini (GCP card) and $0.01 on Haiku.
 
 ## Cloud
 
-Pending the merge into `main`: set `FALLBACK_MODEL=vertex_ai/gemini-3.8-flash`, `VERTEXAI_PROJECT`,
-`VERTEXAI_LOCATION=global` on the Cloud Run service, then check Vertex login from Cloud Run with a
-tagged revision that gets no traffic.
+Live since 2026-12-07 (merge f796e0f, CI deploy revision 00006). Cloud Run settings:
+`FALLBACK_MODEL=vertex_ai/gemini-3.8-flash`, `VERTEXAI_PROJECT=governeddesk`, `VERTEXAI_LOCATION=global`.
+
+| Check | Result |
+|---|---|
+| Live smoke test after the settings | 7/7; cited answer by Haiku (main model), $0.000086 |
+| Vertex login from Cloud Run: test revision with Gemini as the main model, tagged, 0 % traffic | 7/7; cited answer by `vertex_ai/gemini-3.8-flash` in 5.3 s, $0.000725, recorded by the caps |
+| Live smoke test after cleanup | 7/7, Haiku |
+
+What went wrong on the way:
+
+1. **The price guard caught a bad setting.** Windows PowerShell 5.1 split the comma list of settings,
+   so `FALLBACK_MODEL` got all three as one value. The new revision refused to start ("No price known
+   for vertex_ai/gemini-3.8-flash VERTEXAI_PROJECT=..."), and Cloud Run kept traffic on the old one.
+   Fix: pass the list as one quoted string.
+2. **About one minute of live traffic on the test revision.** Cleanup ran two commands; the first
+   (`services update --remove-tags`) is not a valid flag there and failed, the second
+   (`update-traffic --to-latest`) still ran and sent traffic to the Gemini-as-main test revision.
+   Rolled back to the right revision, removed the test setting with `--no-traffic`, then back to
+   "latest". Cloud Run logs show that revision served no `/ask` request besides the smoke test, so no
+   user got Gemini as the main model. Lesson: check each step's result before the next traffic change.
