@@ -503,5 +503,8 @@ Short notes on why things are the way they are. Newest at the bottom.
   Failover test with the Anthropic key broken: 20/20 answered by Gemini, marked as backup.
 - **Guard added:** the API refuses to start if a paid model has no price in LiteLLM's table, because the
   spend caps would count its calls as free.
+- **Cloud:** live since 2026-12-07; a no-traffic test revision with Gemini as the main model passed
+  the 7/7 smoke test, so the service account login works. The price guard stopped a mistyped setting
+  from going live.
 - **Weak points:** only `/ask` has the backup (`/assist` and Guardrails call one model); small sample;
   the live key was never broken in the cloud; Gemini's intro price may double after 2026.
