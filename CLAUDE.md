@@ -78,6 +78,9 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 - Week 9: Gemini 3.8 Flash on Vertex AI (`global`) as `FALLBACK_MODEL` for `/ask`, login via the gd-api service
   account (laptop: `gcloud auth application-default login`); `llm.check_prices()` refuses paid models with no price.
   Eval flags `--fallback`, `--main-down` (failover test). Write-up: `docs/eval-week9-vertex.md`, decision 21.
+- Week 10: pilot. Tester guide `docs/pilot.md`, sample policies `docs/pilot-samples/`, numbers
+  `npm run pilot:report -- <start date>` (hides script users by name pattern). Ask answers kept in the
+  browser tab (`web/lib/ask-history.ts`, decision 22). Write-up: `docs/eval-week10-pilot.md`.
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

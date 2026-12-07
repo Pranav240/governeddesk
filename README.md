@@ -7,7 +7,7 @@ cover it. Risky actions (refunds, cancellations) pause until a person approves, 
 **Live demo:** https://governeddesk.vercel.app (open sign-up; usage is capped per user and per day).
 All demo data is synthetic.
 
-Portfolio project by Pranav Thota, built in 8 weekly steps. Every tool below had a job and a
+Portfolio project by Pranav Thota, built in 10 weekly steps. Every tool below had a job and a
 measured result; the numbers, the failures and the trade-offs are in [`docs/`](docs/).
 
 ## What it does
@@ -58,8 +58,9 @@ the laptop only (see Limits).
 | 7 | SFT + DPO on Qwen2.5-0.5B (Kaggle T4) | Rule checks: base 26/44, SFT 43/44, DPO 40/44 (length shortcut), Haiku 44/44 -> kept Haiku |
 | 8 | Deploy: Cloud Run, Vercel, CI/CD, cost controls | Cloud smoke test 7/7; `/ask` p50 1.78 s / p95 4.12 s (16 requests); moving next to the DB cut a refusal from 3.0 s to 0.7 s |
 | 9 | Gemini on Vertex AI as the backup model | Failover with the Anthropic key broken: 20/20 answered by Gemini; quality level with Haiku on 40 dev questions (30/30 vs 29/30 answers, 9/10 vs 10/10 refusals) at 6.5x the cost per call |
+| 10 | Pilot with 3 real testers on the live site | All 3 signed up, uploaded and got cited answers unaided; 7 questions (5 answered, 2 refused), p50 1.87 s, $0.0017; found and fixed 2 bugs (answers lost on refresh, a report filter hiding testers). Too small for accuracy claims |
 
-Details: [`docs/decisions.md`](docs/decisions.md) (21 decisions, each with its weak points) and the
+Details: [`docs/decisions.md`](docs/decisions.md) (22 decisions, each with its weak points) and the
 `docs/eval-*.md` reports. Weeks 3-5 use a dev/test split; test results were looked at once.
 
 ## Security and cost controls
