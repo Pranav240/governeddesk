@@ -73,7 +73,8 @@ Every tool needs a real job and a measured result, or it does not go on the resu
   (CI/CD, keyless Workload Identity), `ops/killswitch/` (budget -> detach billing), `ops/monitoring/dashboard.json`,
   `scripts/cloud-smoke.mjs` (`npm run test:cloud -- <api-url>`), `scripts/gcp-set-secrets.ps1`. API caps in
   `api/app/usage.py` (migration 20261204000000). GCP project `governeddesk`, region asia-south1; web on Vercel
-  (production branch `week8-deploy` until `main` exists). Write-up: `docs/eval-week8-deploy.md`.
+  (production branch `main`, the GitHub default; API deploys only on push to `main`. Never push `main`
+  from the laptop: merge on GitHub). Write-up: `docs/eval-week8-deploy.md`.
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

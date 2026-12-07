@@ -7,7 +7,7 @@ https://governeddesk-api-316066966951.asia-south1.run.app (`/health` is the only
 
 | Part | Where | Notes |
 |---|---|---|
-| Web (Next.js 16) | Vercel Hobby | Production branch `week8-deploy` for now; only public env vars |
+| Web (Next.js 16) | Vercel Hobby | Production branch `main`; only public env vars |
 | API (FastAPI) | Cloud Run, asia-south1 (Mumbai) | max 1 instance, scale to zero, 1 GiB, 1 vCPU, concurrency 8 |
 | Database, auth, files | Supabase, ap-south-1 (Mumbai) | unchanged; RLS 42/42 twice after the deploy |
 | Images | Artifact Registry, asia-south1 | keeps the latest 2 versions |
@@ -84,10 +84,10 @@ checks; small samples, cold starts included):
 
 ## CI/CD
 
-`.github/workflows/deploy-api.yml`: on push to `main` or `week8-deploy` (API paths only): offline
+`.github/workflows/deploy-api.yml`: on push to `main` (API paths only; `week8-deploy` too until `main` existed): offline
 tests (71) -> Cloud Build -> `gcloud run deploy --image` (other settings kept) -> health check.
 No stored keys: GitHub's OIDC token is exchanged for a short-lived Google token (Workload Identity
-Federation, pool trusts only this repo on those two branches). Actions pinned to commit SHAs.
+Federation, pool trusts only this repo on `main`). Actions pinned to commit SHAs.
 First green run: revision `governeddesk-api-00002` (commit 0a34ce9).
 
 ## Problems found on the way
@@ -124,4 +124,3 @@ First green run: revision `governeddesk-api-00002` (commit 0a34ce9).
   worse than local ones; not measured.
 - Max 1 instance and concurrency 8: fine for a pilot, not for load. No load test was run.
 - Latency numbers are small samples from one day, mostly the owner's own tests.
-- The web app is not on `main` yet: Vercel deploys `week8-deploy`.
