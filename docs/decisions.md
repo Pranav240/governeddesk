@@ -486,3 +486,22 @@ Short notes on why things are the way they are. Newest at the bottom.
   lets one person use up the day's $0.20 for everyone.
 - **Open:** pilot with a few real testers (their approver edits are the real preference data decision
   19 is waiting for); deploy the Ops agent if a live approval demo is needed; move Vercel to `main`.
+
+## 21. Week 9: Gemini on Vertex AI as the backup answer model, paid on the GCP card
+
+- **Job:** answers keep working if the Anthropic credits run out, the key is revoked or Anthropic is
+  down. Before this, the cloud API had no `FALLBACK_MODEL` (decision 11 left it off until a backup was
+  graded).
+- **Choice:** Gemini 3.8 Flash on Vertex, location `global` (not offered in Mumbai). Logs in with the
+  API's service account, so no new key. Rejected: Claude on Vertex (same model, would put all spend on
+  the card; the trial credit does not cover partner models and there is no trial anyway); Gemini 3.5
+  Flash in Mumbai (faster, 2x the price); the free AI Studio Gemini API (free tier may use prompts to
+  improve Google's products, and "Vertex" with a service account is the production pattern).
+- **Measured** (`docs/eval-week9-vertex.md`, 40 dev questions, no reranker): Haiku 29/30 answers,
+  10/10 refusals; Gemini 30/30, 9/10 (its miss cites the policy's "rental only", label debatable).
+  Gemini costs 6.5x per call and is about twice as slow (median 2.6-3.1 s vs 1.2-1.4 s, worst 36 s).
+  Failover test with the Anthropic key broken: 20/20 answered by Gemini, marked as backup.
+- **Guard added:** the API refuses to start if a paid model has no price in LiteLLM's table, because the
+  spend caps would count its calls as free.
+- **Weak points:** only `/ask` has the backup (`/assist` and Guardrails call one model); small sample;
+  the live key was never broken in the cloud; Gemini's intro price may double after 2026.

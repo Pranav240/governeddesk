@@ -8,12 +8,15 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import assist, usage
+from . import assist, llm, usage
 from .answer import answer_question, candidates
 from .ops_client import OpsUnavailable
 from .config import get_settings
 from .ingest import ingest_document
 from .supa import AuthUnavailable, first_row, user_client, user_id_from_token
+
+# Fail at startup, not silently: a paid model with no known price would slip past the spend caps.
+llm.check_prices()
 
 app = FastAPI(title="GovernedDesk API")
 app.add_middleware(

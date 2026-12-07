@@ -13,7 +13,7 @@ measured result; the numbers, the failures and the trade-offs are in [`docs/`](d
 ## What it does
 
 - **Cited answers, or a refusal.** Retrieval over the company's own chunks (pgvector), then Claude
-  Haiku 5.5 answers only from them. Three gates refuse instead of guessing: a low similarity floor,
+  Haiku 5.5 answers only from them (Gemini on Vertex AI takes over if Claude fails). Three gates refuse instead of guessing: a low similarity floor,
   the model's own "not in the sources", and a check that every citation points at a chunk it was sent.
 - **Tenant isolation in the database.** Supabase Row Level Security, not app code, decides what a
   user can see. 42 automated checks (`npm run test:rls`) try to read, write and delete across
@@ -57,8 +57,9 @@ the laptop only (see Limits).
 | 6 | Approval flow + Ops agent over signed HTTP | End-to-end 6/6 cases, 17/17 checks; found and fixed a money bug in the Ops agent |
 | 7 | SFT + DPO on Qwen2.5-0.5B (Kaggle T4) | Rule checks: base 26/44, SFT 43/44, DPO 40/44 (length shortcut), Haiku 44/44 -> kept Haiku |
 | 8 | Deploy: Cloud Run, Vercel, CI/CD, cost controls | Cloud smoke test 7/7; `/ask` p50 1.78 s / p95 4.12 s (16 requests); moving next to the DB cut a refusal from 3.0 s to 0.7 s |
+| 9 | Gemini on Vertex AI as the backup model | Failover with the Anthropic key broken: 20/20 answered by Gemini; quality level with Haiku on 40 dev questions (30/30 vs 29/30 answers, 9/10 vs 10/10 refusals) at 6.5x the cost per call |
 
-Details: [`docs/decisions.md`](docs/decisions.md) (20 decisions, each with its weak points) and the
+Details: [`docs/decisions.md`](docs/decisions.md) (21 decisions, each with its weak points) and the
 `docs/eval-*.md` reports. Weeks 3-5 use a dev/test split; test results were looked at once.
 
 ## Security and cost controls
