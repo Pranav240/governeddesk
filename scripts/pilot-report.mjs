@@ -1,8 +1,9 @@
 // GovernedDesk week 8: pilot numbers straight from the database (counts only, no message text,
 // no emails). Run from the repo root:  npm run pilot:report -- 2026-12-05
 // The date is the pilot start (UTC); default: 7 days ago.
-// Test users (throwaway @example.com accounts from the RLS, smoke and eval scripts) are left out;
-// their usage rows lose user_id when the scripts delete them, so only rows with a user count.
+// Test users (throwaway accounts from the RLS, storage, smoke and eval scripts) are left out by their
+// fixed name pattern, not by domain: pilot testers also sign up with @example.com addresses.
+// Script usage rows also lose user_id when the scripts delete their users, so only rows with a user count.
 import { createClient } from '@supabase/supabase-js';
 
 const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
@@ -22,12 +23,14 @@ async function all(table, columns, filter = (q) => q) {
     if (data.length < 1000) return rows;
   }
 }
+// rls-test.mjs, storage-limits-test.mjs, cloud-smoke.mjs, api/eval/run_eval.py
+const SCRIPT_USER = /^(rls|storage|cloud|eval)-[^@]*@example\.com$/i;
 async function realUserIds() {
   const ids = new Set();
   for (let page = 1; ; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) throw new Error(`users: ${error.message}`);
-    for (const u of data.users) if (!(u.email || '').endsWith('@example.com')) ids.add(u.id);
+    for (const u of data.users) if (!SCRIPT_USER.test(u.email || '')) ids.add(u.id);
     if (data.users.length < 1000) return ids;
   }
 }
