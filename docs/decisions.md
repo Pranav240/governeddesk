@@ -484,8 +484,12 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Weak points:** max 1 instance, no load test; the kill switch is tested only in dry run; GCP
   billing data lags about a day, so the switch fires late; latency samples are small; open sign-up
   lets one person use up the day's $0.20 for everyone.
-- **Open:** pilot with a few real testers (their approver edits are the real preference data decision
-  19 is waiting for); deploy the Ops agent if a live approval demo is needed; move Vercel to `main`.
+- **Pilot (2026-12-07, `docs/eval-week10-pilot.md`):** 3 testers signed up, uploaded and asked on
+  their own; 7 questions (5 answered, 2 refused), `/ask` p50 1.87 s, p95 2.54 s, $0.0017, no errors.
+  Found: answers lost on refresh (fixed, decision 22) and a report filter that hid testers using
+  `@example.com` (fixed). No written feedback and no approver decisions came back.
+- **Open:** real approver edits for decision 19 need the Ops agent deployed (the pilot produced none);
+  a bigger pilot for any accuracy claim. Vercel moved to `main` (done 2026-12-04).
 
 ## 21. Week 9: Gemini on Vertex AI as the backup answer model, paid on the GCP card
 
@@ -508,3 +512,18 @@ Short notes on why things are the way they are. Newest at the bottom.
   from going live.
 - **Weak points:** only `/ask` has the backup (`/assist` and Guardrails call one model); small sample;
   the live key was never broken in the cloud; Gemini's intro price may double after 2026.
+
+## 22. Week 10: Ask page answers kept in the browser tab, not in the database
+
+- **Job:** a pilot tester refreshed the Ask page and lost their question and answer. The page held
+  them only in memory; questions and answers are never stored (only counts in `model_usage`).
+- **Choice:** keep the last 5 answers in `sessionStorage` (`web/lib/ask-history.ts`): they survive a
+  refresh and go when the tab closes. Web only, no migration, no new stored data.
+- **Shared laptops:** the key holds the user and company id; on page load any other key is deleted,
+  and log out deletes all of them, so the next person on the same browser does not see the last
+  person's answers (the friend who found the bug used the builder's laptop). 9 checks on the storage
+  logic; refresh and log out checked by hand on the laptop and on the live site.
+- **Rejected:** a history table with RLS (works across devices, but stores real questions, which the
+  pilot guide promises not to do, and needs a migration plus new isolation checks) for now.
+- **Weak points:** one tab only (a new tab or device starts empty); the answers sit in the browser
+  as plain text until the tab closes; no automated browser test, the checks are on the storage helper.
