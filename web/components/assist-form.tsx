@@ -18,7 +18,19 @@ const ROUTES = [
   { icon: UserRound, title: "A person", text: "Complaints, threats, anything unusual." },
 ];
 
-export function AssistForm({ companyId }: { companyId: string }) {
+// Orders in the Ops agent's made-up shop (Brightcart). Its orders reset when its server restarts,
+// so a refund another visitor already made may give a different outcome until then.
+const DEMO_EXAMPLES = [
+  { label: "Where is my order?", outcome: "done by the agent",
+    text: "Customer asks where their order ORD-1003 is.", email: "ben.okafor@example.com" },
+  { label: "Broken item, full refund", outcome: "waits for your approval",
+    text: "Customer says order ORD-1011 arrived broken and wants a full refund.", email: "farid.haddad@example.com" },
+  { label: "Two damaged items", outcome: "approve, or edit the amount",
+    text: "Customer says the console and the controller in order ORD-1027 both arrived damaged and wants a full refund.",
+    email: "noah.cohen@example.com" },
+];
+
+export function AssistForm({ companyId, isDemo = false }: { companyId: string; isDemo?: boolean }) {
   const [text, setText] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +74,31 @@ export function AssistForm({ companyId }: { companyId: string }) {
       </div>
 
       <Panel title="New request" marker={1}>
+        {isDemo && (
+          <div className="flex flex-col gap-3">
+            <Notice>
+              Shared demo: everyone in this demo shop sees these requests and can decide on them. Do not
+              type personal information.
+            </Notice>
+            <p className="text-sm text-muted-foreground">Try one (fills the form):</p>
+            <div className="flex flex-wrap gap-2">
+              {DEMO_EXAMPLES.map((ex) => (
+                <button
+                  key={ex.label}
+                  type="button"
+                  onClick={() => {
+                    setText(ex.text);
+                    setEmail(ex.email);
+                  }}
+                  className="rounded-full bg-background px-4 py-2 text-left text-xs ring-1 ring-border/70 hover:ring-sage/60"
+                >
+                  <span className="block font-semibold text-heading">{ex.label}</span>
+                  <span className="text-muted-foreground">{ex.outcome}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="text">What the customer wrote</Label>

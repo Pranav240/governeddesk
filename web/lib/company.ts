@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type Role = "admin" | "agent" | "approver";
-export type MyCompany = { id: string; name: string; role: Role };
+// isDemo: the shared demo company visitors join (week 11); everyone in it sees its requests.
+export type MyCompany = { id: string; name: string; role: Role; isDemo: boolean };
 
 export const BUCKET = "policy-docs";
 
@@ -20,7 +21,7 @@ export async function getMyCompany() {
   const { supabase, userId } = await requireUser();
   const { data, error } = await supabase
     .from("memberships")
-    .select("role, companies(id, name)")
+    .select("role, companies(id, name, is_demo)")
     .eq("user_id", userId)
     .order("created_at", { ascending: true })
     .limit(1)
@@ -28,9 +29,9 @@ export async function getMyCompany() {
 
   if (error) throw new Error(`Could not load your company: ${error.message}`);
 
-  const co = data?.companies as { id: string; name: string } | null | undefined;
+  const co = data?.companies as { id: string; name: string; is_demo: boolean } | null | undefined;
   const company: MyCompany | null =
-    data && co ? { id: co.id, name: co.name, role: data.role as Role } : null;
+    data && co ? { id: co.id, name: co.name, role: data.role as Role, isDemo: co.is_demo } : null;
 
   return { supabase, userId, company };
 }
