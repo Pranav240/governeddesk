@@ -1,0 +1,16 @@
+# Week 11: build the webhook receiver image (webhooks/Dockerfile) and push it next to the API image.
+# From the repo root (uploads only webhooks/, filtered by webhooks/.gcloudignore):
+#   gcloud builds submit webhooks --project governeddesk --region asia-south1 \
+#     --config webhooks/cloudbuild.yaml --substitutions _TAG=<git short sha> \
+#     --service-account projects/governeddesk/serviceAccounts/gd-build@governeddesk.iam.gserviceaccount.com \
+#     --default-buckets-behavior regional-user-owned-bucket
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "asia-south1-docker.pkg.dev/$PROJECT_ID/governeddesk/webhooks:$_TAG", "."]
+images:
+  - asia-south1-docker.pkg.dev/$PROJECT_ID/governeddesk/webhooks:$_TAG
+options:
+  logging: CLOUD_LOGGING_ONLY
+substitutions:
+  _TAG: manual
+timeout: 900s
