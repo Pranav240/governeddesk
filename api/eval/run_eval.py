@@ -92,6 +92,10 @@ def main():
     parser.add_argument("--label", default="", help="report name suffix, e.g. rerank-minilm")
     parser.add_argument("--model", help="answer model for this run, e.g. ollama_chat/llama3.2:3b (overrides .env)")
     parser.add_argument("--no-rerank", action="store_true", help="vector order only, even if RERANK_URL is set")
+    parser.add_argument("--fallback", help="backup model for this run, e.g. vertex_ai/gemini-3.8-flash (overrides .env)")
+    parser.add_argument("--main-down", action="store_true",
+                        help="failover test: give this run an invalid Anthropic key, so every Claude call fails "
+                        "(like a revoked key or used-up credits) and the backup model must answer")
     parser.add_argument("--search", choices=["vector", "hybrid"], help="first-stage search for answers (overrides .env)")
     parser.add_argument("--retrieval-only", action="store_true",
                         help="measure retrieval only: no model calls, no cost, writes a retrieval report")
@@ -105,6 +109,10 @@ def main():
     # Flags win over api/.env: set them after uv has loaded the file.
     if args.model:
         os.environ["ANSWER_MODEL"] = args.model
+    if args.fallback:
+        os.environ["FALLBACK_MODEL"] = args.fallback
+    if args.main_down:
+        os.environ["ANTHROPIC_API_KEY"] = "sk-ant-invalid-failover-test"  # this process only
     if args.no_rerank:
         os.environ["RERANK_URL"] = ""
     if args.search:
