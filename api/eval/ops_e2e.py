@@ -58,6 +58,10 @@ CASES = [
      "after": "ops_committed"},
     {"id": "e06", "text": "Customer says order ORD-1007 arrived defective and wants a full refund.",
      "email": "dev.patel@example.com", "expect": "ops_paused", "decide": "reject", "after": "ops_rejected"},
+    # Week 12: approve with only the reply rewritten (sent as an edit with the arguments unchanged).
+    # Same order as e06, which rejected it, so it is still refundable.
+    {"id": "e07", "text": "Customer says order ORD-1007 arrived defective and wants a full refund.",
+     "email": "dev.patel@example.com", "expect": "ops_paused", "decide": "reply", "after": "ops_committed"},
 ]
 
 
@@ -83,6 +87,8 @@ def main():
     parser.add_argument("--tenant", default="brightcart")
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--demo", action="store_true", help="use the shared demo company (cloud run)")
+    parser.add_argument("--report", help="report name (docs/<name>.md, eval/results/<name>.json); "
+                        "default eval-week6-ops, or eval-week11-ops-cloud-e2e with --demo")
     args = parser.parse_args()
     api, kb = args.api.rstrip("/"), Path(args.kb)
     if len(list(kb.glob("POL-*.md"))) != 27:
@@ -139,6 +145,11 @@ def main():
                                post(api, f"/requests/{rid}/decision", staff["token"],
                                     {"decision": "approve"}).status_code == 403))
                 body = {"decision": case["decide"], "note": f"e2e {case['id']}"}
+                if case["decide"] == "reply":
+                    body["decision"] = "edit"
+                    body["edited_args"] = dict((row["ops"]["proposed_action"] or {}).get("args") or {})
+                    body["edited_reply"] = ("Thanks for letting us know. We have refunded the full amount for the "
+                                            "defective monitor; it reaches your card in 5-10 business days.")
                 if case["decide"] == "edit":
                     edited = dict((row["ops"]["proposed_action"] or {}).get("args") or {})
                     edited["amount"] = case["amount"]
@@ -151,7 +162,7 @@ def main():
                 # the same decision again is safe; a different one is refused
                 checks.append((f"{case['id']} repeating the decision is accepted",
                                post(api, f"/requests/{rid}/decision", owner["token"], body).status_code == 200))
-                other = "reject" if case["decide"] != "reject" else "approve"
+                other = "reject" if case["decide"] != "reject" else "approve"  # differs from edit too
                 checks.append((f"{case['id']} a different second decision is refused (409)",
                                post(api, f"/requests/{rid}/decision", owner["token"],
                                     {"decision": other}).status_code == 409))
@@ -164,7 +175,7 @@ def main():
                 first = out["first_action"] or {}
                 checks.append((f"{case['id']} the paused proposal is a refund action",
                                first.get("action") == "refund"))
-                if case["decide"] in ("approve", "edit"):
+                if case["decide"] in ("approve", "edit", "reply"):
                     want = case.get("amount", (first.get("args") or {}).get("amount"))
                     final = (row.get("ops") or {}).get("proposed_action") or {}
                     checks.append((f"{case['id']} the refund ran, for ${want}",
@@ -174,7 +185,7 @@ def main():
                     sent = (row.get("ops") or {}).get("reply_text") or ""
                     checks.append((f"{case['id']} the reply sent after approval does not say it is still waiting",
                                    bool(sent) and not re.search(r"paus|pending|waiting for|awaiting", sent, re.I)))
-                if case["decide"] == "edit":
+                if case["decide"] in ("edit", "reply"):
                     checks.append((f"{case['id']} the customer gets the approver's reply, not the draft",
                                    (row.get("ops") or {}).get("reply_text") == body["edited_reply"]))
 
@@ -203,11 +214,11 @@ def main():
         for uid in created["users"]:
             admin.auth.admin.delete_user(uid)
 
-    write_report(run, results, checks, cloud=args.demo, api=api)
+    write_report(run, results, checks, cloud=args.demo, api=api, name=args.report)
 
 
-def write_report(run, results, checks, cloud=False, api=""):
-    name = "week11-ops-cloud-e2e" if cloud else "week6-ops"
+def write_report(run, results, checks, cloud=False, api="", name=None):
+    name = (name or ("eval-week11-ops-cloud-e2e" if cloud else "eval-week6-ops")).removeprefix("eval-")
     out_dir = HERE / "results"
     out_dir.mkdir(exist_ok=True)
     (out_dir / f"{name}.json").write_text(json.dumps({"results": results, "checks": checks}, indent=2),
@@ -255,7 +266,7 @@ def write_report(run, results, checks, cloud=False, api=""):
         lines.append(f"- **{r['id']}** {r['status']}: pause={r['pause']!r}; executed={r['executed']}; "
                      f"reply={r['reply']!r}; answer={r['answer']!r}; reason={r['reason']!r}; "
                      f"error={r['ops_error']!r}")
-    path = REPO / "docs" / ("eval-week11-ops-cloud-e2e.md" if cloud else "eval-week6-ops.md")
+    path = REPO / "docs" / f"eval-{name}.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {path}")
 
