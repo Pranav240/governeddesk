@@ -49,7 +49,7 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 
 ## Layout
 - `supabase/migrations/` SQL migrations (week 1: `20261127000000_foundation.sql`)
-- `scripts/rls-test.mjs` RLS isolation test (42 checks since week 8, throwaway users, cleans up)
+- `scripts/rls-test.mjs` RLS isolation test (49 checks since week 11, throwaway users, cleans up)
 - `scripts/storage-limits-test.mjs` bucket size/type limits, bypassing the web form (`npm run test:storage`)
 - `web/` Next.js app (from the `with-supabase` example)
 - `api/` FastAPI service: ingestion + cited answers (`api/README.md`); eval in `api/eval/`
@@ -81,6 +81,14 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 - Week 10: pilot. Tester guide `docs/pilot.md`, sample policies `docs/pilot-samples/`, numbers
   `npm run pilot:report -- <start date>` (hides script users by name pattern). Ask answers kept in the
   browser tab (`web/lib/ask-history.ts`, decision 22). Write-up: `docs/eval-week10-pilot.md`.
+- Week 11: Ops agent on Cloud Run `ops-api` (private: IAM invoker gd-api + gd-webhooks, HMAC too; max 1,
+  instance-based billing; mock shop as a 2nd process; Neon free DB in Singapore). Code in the Ops repo
+  (`docker/api.Dockerfile`, `deploy/cloudrun/ops-api.yaml`). Webhook receiver on Cloud Run `gd-webhooks`
+  (`webhooks/cloudbuild.yaml`). API env OPS_API_URL, OPS_ID_TOKEN_AUDIENCE, OPS_TIMEOUT_S (45: cold start ~26 s).
+  Shared demo company "Brightcart (demo)" (`api/eval/setup_demo.py`, visitors join as approver). Cloud e2e:
+  `python -m eval.ops_e2e --demo --api <cloud url>`. Tests refund demo orders: reset the shop with a new
+  ops-api revision. Ops runs booked at OPS_RUN_BOOKED_USD 0.05; DAILY_BUDGET_USD 1.00 live.
+  Write-up: `docs/eval-week11-ops-cloud.md`, decision 23.
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

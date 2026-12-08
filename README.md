@@ -16,7 +16,7 @@ measured result; the numbers, the failures and the trade-offs are in [`docs/`](d
   Haiku 5.5 answers only from them (Gemini on Vertex AI takes over if Claude fails). Three gates refuse instead of guessing: a low similarity floor,
   the model's own "not in the sources", and a check that every citation points at a chunk it was sent.
 - **Tenant isolation in the database.** Supabase Row Level Security, not app code, decides what a
-  user can see. 42 automated checks (`npm run test:rls`) try to read, write and delete across
+  user can see. 49 automated checks (`npm run test:rls`) try to read, write and delete across
   companies with throwaway users.
 - **An agent that routes.** Staff messages go to answer / ops action / human. Prompt-injection checks
   (NeMo Guardrails) on the message and on every retrieved chunk.
@@ -35,14 +35,15 @@ flowchart LR
   W -- Bearer token --> API[FastAPI on Cloud Run<br/>Mumbai, max 1 instance]
   API -- RLS as the user --> DB[(Supabase Postgres<br/>pgvector + RLS)]
   API -- LiteLLM --> H[Claude Haiku 5.5]
-  API -. signed HTTP, local only .-> OPS[Ops Automation Agent]
-  OPS -. webhooks .-> WH[Node webhook receiver]
-  WH -.-> DB
+  API -- signed HTTP + Google ID token --> OPS[Ops Automation Agent<br/>Cloud Run, private]
+  OPS --> NEON[(Neon Postgres)]
+  OPS -- signed webhooks --> WH[Node webhook receiver<br/>Cloud Run]
+  WH --> DB
   GH[GitHub push] -- OIDC, no keys --> CB[Cloud Build] --> API
   B[₹100 budget] --> PS[Pub/Sub] --> KS[Kill-switch function]
 ```
 
-Embeddings: BAAI/bge-small-en-v1.5 (384-d), local in the API container, free. Dotted parts run on
+Embeddings: BAAI/bge-small-en-v1.5 (384-d), local in the API container, free. The reranker runs on
 the laptop only (see Limits).
 
 ## Results by week
@@ -59,8 +60,9 @@ the laptop only (see Limits).
 | 8 | Deploy: Cloud Run, Vercel, CI/CD, cost controls | Cloud smoke test 7/7; `/ask` p50 1.78 s / p95 4.12 s (16 requests); moving next to the DB cut a refusal from 3.0 s to 0.7 s |
 | 9 | Gemini on Vertex AI as the backup model | Failover with the Anthropic key broken: 20/20 answered by Gemini; quality level with Haiku on 40 dev questions (30/30 vs 29/30 answers, 9/10 vs 10/10 refusals) at 6.5x the cost per call |
 | 10 | Pilot with 3 real testers on the live site | All 3 signed up, uploaded and got cited answers unaided; 7 questions (5 answered, 2 refused), p50 1.87 s, $0.0017; found and fixed 2 bugs (answers lost on refresh, a report filter hiding testers). Too small for accuracy claims |
+| 11 | Ops agent on Cloud Run (private), shared demo shop | End-to-end in the cloud 6/6 cases, 18/18 checks (first run 5/6: a 25.8 s cold start met a 15 s timeout, fixed); approval after a Neon suspend works; visitors can join the demo as approvers (RLS 49/49) |
 
-Details: [`docs/decisions.md`](docs/decisions.md) (22 decisions, each with its weak points) and the
+Details: [`docs/decisions.md`](docs/decisions.md) (23 decisions, each with its weak points) and the
 `docs/eval-*.md` reports. Weeks 3-5 use a dev/test split; test results were looked at once.
 
 ## Security and cost controls
@@ -99,7 +101,7 @@ Tests: `npm run test:rls`, `npm run test:storage`, `cd api; uv run pytest -q`,
 | `api/` | FastAPI: ingestion, cited answers, agent, approvals, caps; `api/eval/` evals |
 | `web/` | Next.js app: documents, ask, assist, approvals |
 | `reranker/` | BentoML cross-encoder service (local) |
-| `webhooks/` | Node receiver for the Ops agent's signed webhooks (local) |
+| `webhooks/` | Node receiver for the Ops agent's signed webhooks (Cloud Run) |
 | `tuning/` | SFT + DPO training (Kaggle notebook), data and results |
 | `ops/` | Kill-switch function, monitoring dashboard |
 | `scripts/` | RLS, storage and cloud smoke tests; git hooks; secrets upload |
@@ -107,8 +109,9 @@ Tests: `npm run test:rls`, `npm run test:storage`, `cd api; uv run pytest -q`,
 
 ## Limits
 
-- The Ops agent and the webhook receiver are not deployed, so on the live demo, requests routed to
-  an action stop at "not linked / could not reach the Ops agent". Answers and hand-offs work.
+- Order actions work only in the shared demo shop ("Brightcart (demo)"): the Ops agent has one
+  made-up shop. Its state is in memory and shared by all visitors until the instance restarts, and
+  the first action after idle waits about 30 s for a cold start.
 - The reranker is not deployed; the live demo uses vector search only.
 - One API instance, no load test. Latency numbers are small samples.
 - All evaluation data is synthetic and small (14-44 test rows per set); several results are noted as
