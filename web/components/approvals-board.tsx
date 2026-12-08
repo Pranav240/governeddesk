@@ -12,26 +12,40 @@ import { useState } from "react";
 
 const BOX = "text-xs";
 
+// Approve, edit or reject a paused run. The reply box is always open when there is an action: an
+// approver who only rewrites the reply sends an edit with the arguments unchanged, so the fix is kept
+// as preference data (chosen = their reply, rejected = the draft). Reply-only proposals cannot be
+// edited (the API refuses), so they get no reply box.
 function DecisionForm({ row }: { row: AssistRow }) {
   const args = row.ops?.proposed_action?.args ?? {};
+  const hasAction = Boolean(row.ops?.proposed_action?.action);
+  const draft = row.ops?.reply_text ?? row.ops?.proposed_action?.reply ?? "";
   const [editing, setEditing] = useState(false);
   const [argsText, setArgsText] = useState(JSON.stringify(args, null, 2));
-  const [replyText, setReplyText] = useState(row.ops?.reply_text ?? row.ops?.proposed_action?.reply ?? "");
+  const [replyText, setReplyText] = useState(draft);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  const send = async (decision: "approve" | "edit" | "reject") => {
+  const replyChanged = hasAction && replyText.trim() !== draft.trim();
+
+  const send = async (choice: "approve" | "reject") => {
+    // Approving with changed arguments or a changed reply is an edit.
+    const decision = choice === "approve" && (editing || replyChanged) ? "edit" : choice;
     let edited: Record<string, unknown> | null = null;
     if (decision === "edit") {
-      try {
-        edited = JSON.parse(argsText);
-      } catch {
-        return setError("The edited arguments are not valid JSON.");
-      }
-      if (!edited || typeof edited !== "object" || Array.isArray(edited)) {
-        return setError("The edited arguments must be a JSON object.");
+      if (editing) {
+        try {
+          edited = JSON.parse(argsText);
+        } catch {
+          return setError("The edited arguments are not valid JSON.");
+        }
+        if (!edited || typeof edited !== "object" || Array.isArray(edited)) {
+          return setError("The edited arguments must be a JSON object.");
+        }
+      } else {
+        edited = args;
       }
       if (!replyText.trim()) return setError("Write the reply the customer will get.");
     }
@@ -51,7 +65,7 @@ function DecisionForm({ row }: { row: AssistRow }) {
     setBusy(false);
   };
 
-  if (done) return <Notice tone="success">Sent: {done}. The Ops agent is resuming the run.</Notice>;
+  if (done) return <Notice tone="success">Sent: {done === "edit" ? "approved with your changes" : done}. The Ops agent is resuming the run.</Notice>;
 
   return (
     <div className="flex flex-col gap-3 rounded-3xl bg-secondary/60 p-4">
@@ -59,8 +73,14 @@ function DecisionForm({ row }: { row: AssistRow }) {
         <>
           <Label htmlFor={`args-${row.id}`}>Arguments (the action itself cannot change)</Label>
           <Textarea id={`args-${row.id}`} rows={6} value={argsText} onChange={(e) => setArgsText(e.target.value)} className={BOX} />
+        </>
+      )}
+      {hasAction && (
+        <>
           <Label htmlFor={`reply-${row.id}`}>
-            Reply to the customer (the draft was written for the old arguments: make it match)
+            {editing
+              ? "Reply to the customer (the draft was written for the old arguments: make it match)"
+              : "Reply to the customer (change it if it is wrong, unclear or the wrong tone)"}
           </Label>
           <Textarea id={`reply-${row.id}`} rows={5} maxLength={4000} value={replyText} onChange={(e) => setReplyText(e.target.value)} className={BOX} />
         </>
@@ -71,7 +91,7 @@ function DecisionForm({ row }: { row: AssistRow }) {
       <div className="flex flex-wrap gap-2">
         {editing ? (
           <>
-            <Button size="sm" disabled={busy} onClick={() => send("edit")}>
+            <Button size="sm" disabled={busy} onClick={() => send("approve")}>
               <Check aria-hidden />
               Send edited action
             </Button>
@@ -81,12 +101,12 @@ function DecisionForm({ row }: { row: AssistRow }) {
           <>
             <Button size="sm" disabled={busy} onClick={() => send("approve")}>
               <Check aria-hidden />
-              Approve
+              {replyChanged ? "Approve with my reply" : "Approve"}
             </Button>
-            {row.ops?.proposed_action?.action && (
+            {hasAction && (
               <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(true)}>
                 <PenLine aria-hidden />
-                Edit
+                Edit amount or details
               </Button>
             )}
             <Button size="sm" variant="destructive" disabled={busy} onClick={() => send("reject")}>
