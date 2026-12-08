@@ -477,7 +477,7 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Results** (`docs/eval-week8-deploy.md`): cloud smoke test 7/7 (ingest, cited answer, refusal,
   cross-company 404, usage rows); RLS 42/42 twice; CI deploys on push; `/ask` p50 1.78 s, p95 4.12 s
   over 16 live requests (small sample, own tests).
-- **Not deployed:** the Ops Automation Agent and the webhook receiver (laptop only), so ops actions
+- **Not deployed (until week 11, decision 23):** the Ops Automation Agent and the webhook receiver (laptop only), so ops actions
   from the cloud end as "not linked" / "could not reach the Ops agent"; answers and human hand-offs
   work. The reranker is off: it would be a second service to host. Week 3 showed it improves ranking
   (test hit@1 23 -> 28/28), so the cloud answers may be a little worse; not measured in the cloud.
@@ -527,3 +527,28 @@ Short notes on why things are the way they are. Newest at the bottom.
   pilot guide promises not to do, and needs a migration plus new isolation checks) for now.
 - **Weak points:** one tab only (a new tab or device starts empty); the answers sit in the browser
   as plain text until the tab closes; no automated browser test, the checks are on the storage helper.
+
+## 23. Week 11: the Ops agent on Cloud Run, private, with a shared demo company
+
+- **Job:** let a visitor try the approval flow on the live site. Until now the Ops agent and the
+  webhook receiver ran only on the laptop, so order actions in the cloud ended as "not reached".
+- **Hosting:** ops-api on Cloud Run in Mumbai, max 1 instance, scale to zero, instance-based billing
+  (its runs continue after the 202 reply). Private: only the API's and the receiver's service accounts
+  may call it (a stranger gets 403), and every call is still HMAC-signed. The mock shop runs as a
+  second process in the same container (a sidecar would double the vCPU billed). Database: Neon free
+  plan, Singapore (no Mumbai region); a checked connection pool survives its 5-minute suspend. The
+  webhook receiver is its own small Cloud Run service (public URL, signed events only).
+- **Rejected:** Cloud SQL (no free tier), a VM (always billed), keeping an instance warm (about $40 a
+  month); linking every new company to the one Ops tenant (the link is unique by design).
+- **Shared demo company:** "Brightcart (demo)", flagged by the owner. Users with no company can join it
+  as approver only (`join_demo_company()`), 7 more RLS checks (49). Shared on purpose: visitors see each
+  other's requests, and the page asks for no personal information.
+- **Caps:** each Ops run is booked at its worst case ($0.05) before it is sent; the daily cap went from
+  $0.20 to $1.00 so the demo allows about 20 runs a day. The $2.00 total cap stays.
+- **Results** (`docs/eval-week11-ops-cloud.md`): end-to-end in the cloud 6/6 cases, 18/18 checks
+  (run 1 was 5/6: a 25.8 s cold start met a 15 s timeout; the API now waits 45 s); approval after a
+  Neon suspend works (decision 5.8 s, refund done 11.7 s later); browser test passed.
+- **Weak points:** the mock shop's state is shared and lasts until the instance restarts; cold start
+  of about 30 s with no message; the Ops API uses the database owner role; Postgres 18 in the cloud vs
+  17 in tests; database in another region; a visitor approves their own request; worst-case booking
+  makes the caps much stricter than the real spend (about $0.002 a run).
