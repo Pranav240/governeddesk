@@ -3,6 +3,10 @@
 Creates "Brightcart (demo)" (is_demo), links it to the Ops agent's tenant, and loads the Ops repo's
 27 synthetic Brightcart policies as its documents, so the Answer route can cite them. Safe to run
 again: it reuses the company, the link and any document with the same title.
+Document titles are "<id> <title>" from each file's front matter (e.g. "POL-001 Refund policy overview"),
+so the documents list and the answer citations say what a policy is about. A document still titled
+with its file name (first version of this script) is renamed and processed again, because each chunk
+keeps the title it was processed with.
 
     cd api; uv run --env-file .env python eval/setup_demo.py --kb D:/ops_automation_agent/retrieval/kb
 
@@ -10,6 +14,7 @@ Uses the secret key (owner setup), like the e2e script. The documents have no up
 """
 
 import argparse
+import re
 import uuid
 from pathlib import Path
 
@@ -17,6 +22,13 @@ from app.ingest import BUCKET, ingest_document
 from app.supa import admin_client
 
 NAME = "Brightcart (demo)"
+
+
+def doc_title(f: Path) -> str:
+    """'POL-001 Refund policy overview' from the front matter; the file name if there is none."""
+    head = f.read_text(encoding="utf-8").split("\n---", 1)[0]
+    found = re.search(r"^title:\s*(.+?)\s*$", head, re.M)
+    return f"{f.stem} {found.group(1).strip()}" if found else f.name
 
 
 def main():
@@ -52,16 +64,21 @@ def main():
     have = {d["title"]: d for d in db.table("documents").select("id, title, status").eq("company_id", cid)
             .execute().data}
     for f in files:
-        doc = have.get(f.name)
+        title = doc_title(f)
+        doc = have.get(title)
+        if not doc and f.name in have:  # old file-name title: rename, then process again for the chunks
+            doc = have[f.name]
+            db.table("documents").update({"title": title}).eq("id", doc["id"]).execute()
+            doc["status"] = "renamed"
         if doc and doc["status"] == "ready":
             continue
         if not doc:
             path = f"{cid}/{uuid.uuid4()}-{f.name}"
             db.storage.from_(BUCKET).upload(path, f.read_bytes(), {"content-type": "text/markdown"})
-            doc = db.table("documents").insert({"company_id": cid, "title": f.name, "storage_path": path,
+            doc = db.table("documents").insert({"company_id": cid, "title": title, "storage_path": path,
                                                 "uploaded_by": None}).execute().data[0]
         out = ingest_document(doc["id"])
-        print(f"{f.name}: {out['chunks']} chunks")
+        print(f"{title}: {out['chunks']} chunks")
 
     docs = db.table("documents").select("status").eq("company_id", cid).execute().data
     print(f"documents: {len(docs)}, ready: {sum(d['status'] == 'ready' for d in docs)}")
