@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Notice } from "@/components/notice";
 import { Panel } from "@/components/page-header";
 import { BookOpen, Inbox, Send, UserRound, Wrench } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const ROUTES = [
   { icon: BookOpen, title: "Answer", text: "Policy questions, answered with sources." },
@@ -35,6 +35,13 @@ export function AssistForm({ companyId, isDemo = false }: { companyId: string; i
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
+  // The Ops agent scales to zero: the first action after idle waits for it to start (about 30 s).
+  useEffect(() => {
+    if (!busy) return setSlow(false);
+    const timer = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(timer);
+  }, [busy]);
   const { rows, error: loadError, setRows } = useRequests(companyId);
 
   const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -123,6 +130,9 @@ export function AssistForm({ companyId, isDemo = false }: { companyId: string; i
             />
           </div>
           {error && <Notice tone="error">{error}</Notice>}
+          {slow && (
+            <Notice>Still working. If this is an order action, the Ops agent may be starting up after being idle: up to about 45 seconds.</Notice>
+          )}
           <Button type="submit" disabled={busy} className="w-fit">
             <Send aria-hidden />
             {busy ? "Working..." : "Send"}
