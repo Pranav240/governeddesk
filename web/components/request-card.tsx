@@ -10,6 +10,26 @@ import { useState } from "react";
 
 const WAITING = new Set(["ops_queued", "ops_running", "ops_send_failed"]);
 
+// The Ops critic's check of the draft, in words: {"ok":true,"issues":[]} -> "no issues found".
+export function criticText(notes: unknown): string {
+  if (typeof notes === "string") return notes;
+  if (notes && typeof notes === "object" && "issues" in notes) {
+    const { ok, issues } = notes as { ok?: boolean; issues?: unknown };
+    const list = Array.isArray(issues) ? issues.map((i) => (typeof i === "string" ? i : JSON.stringify(i))) : [];
+    if (list.length) return list.join("; ");
+    if (ok !== false) return "no issues found";
+  }
+  return JSON.stringify(notes);
+}
+
+// The reply is only a draft until the run finishes: say whether the customer got it.
+export function replyLabel(status: string): string {
+  if (status === "ops_committed") return "Reply sent to the customer:";
+  if (status === "ops_paused") return "Draft reply (sent only if approved):";
+  if (status === "ops_rejected" || status === "ops_failed") return "Draft reply (not sent):";
+  return "Draft reply to the customer:";
+}
+
 // Card outline follows the status: sage ring when done, solid slate when waiting, dashed when stopped.
 const CARD = {
   done: "ring-1 ring-sage/50",
@@ -75,12 +95,12 @@ export function RequestCard({ row, children }: { row: AssistRow; children?: Reac
           )}
           {row.ops?.critic_notes != null && (
             <p className="text-xs text-muted-foreground">
-              Critic: {typeof row.ops.critic_notes === "string" ? row.ops.critic_notes : JSON.stringify(row.ops.critic_notes)}
+              Critic: {criticText(row.ops.critic_notes)}
             </p>
           )}
           {row.ops?.reply_text && (
             <p className="whitespace-pre-wrap">
-              <span className="font-semibold text-heading">Draft reply to the customer:</span> {row.ops.reply_text}
+              <span className="font-semibold text-heading">{replyLabel(row.status)}</span> {row.ops.reply_text}
             </p>
           )}
           {row.ops?.executed && (
