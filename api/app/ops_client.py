@@ -18,7 +18,10 @@ import time
 
 import httpx
 
-TIMEOUT_S = 15
+# Longer than an Ops agent cold start: on Cloud Run it scales to zero, and the first POST /runs after
+# idle took 25.8 s on 2026-12-07 (15 s timed out, yet the run still started). Keeping an instance
+# warm would cost money; waiting is free.
+TIMEOUT_S = float(os.environ.get("OPS_TIMEOUT_S", "45"))
 TOKEN_REFRESH_S = 300  # get a new ID token when the cached one has less than 5 minutes left
 _token_lock = threading.Lock()
 _token_cache: dict = {"audience": None, "token": None, "exp": 0.0}
