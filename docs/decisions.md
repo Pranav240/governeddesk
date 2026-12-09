@@ -598,3 +598,20 @@ Short notes on why things are the way they are. Newest at the bottom.
 - **Lesson:** a deploy check must look at the revision serving traffic, not the configured image: one
   "live miss" was the old revision.
 
+## 26. Closing the project: tools from the plan that were not used
+
+The plan listed some tools that never got a real job. Rule: no job and no measured result, no resume line.
+
+- **Weaviate:** not used. Its embedded mode does not run on Windows, its cloud sandbox needs a sign-up,
+  and Docker is off the table on this laptop (it powers off under load). Pinecone vs pgvector (week 4)
+  already answered the question it was for: a separate vector database was not better here.
+- **Azure AI Search:** not used. Even the free tier needs an Azure account with a card ("free options
+  only, no card details").
+- **LangSmith:** not used. It needs a sign-up and a key, and tracing already has a job elsewhere (the Ops
+  agent's OpenTelemetry traces; LiteLLM cost logging here). Adding it would be a tool without a question.
+- **LangChain:** used only for its text splitter in ingestion (`RecursiveCharacterTextSplitter`). Say that,
+  not "built with LangChain".
+- **Assist agent and item categories (week 13):** measured, not changed: the agent already places items in
+  policy categories and declines when none fits (28/28 over 2 runs of the 14 category questions), so the
+  `/ask` rule was not copied into its prompt.
+
