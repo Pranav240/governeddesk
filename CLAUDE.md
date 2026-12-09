@@ -49,7 +49,7 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 
 ## Layout
 - `supabase/migrations/` SQL migrations (week 1: `20261127000000_foundation.sql`)
-- `scripts/rls-test.mjs` RLS isolation test (49 checks since week 11, throwaway users, cleans up)
+- `scripts/rls-test.mjs` RLS isolation test (52 checks since week 12, throwaway users, cleans up)
 - `scripts/storage-limits-test.mjs` bucket size/type limits, bypassing the web form (`npm run test:storage`)
 - `web/` Next.js app (from the `with-supabase` example)
 - `api/` FastAPI service: ingestion + cited answers (`api/README.md`); eval in `api/eval/`
@@ -89,6 +89,10 @@ Every tool needs a real job and a measured result, or it does not go on the resu
   `python -m eval.ops_e2e --demo --api <cloud url>`. Tests refund demo orders: reset the shop with a new
   ops-api revision. Ops runs booked at OPS_RUN_BOOKED_USD 0.05; DAILY_BUDGET_USD 1.00 live.
   Write-up: `docs/eval-week11-ops-cloud.md`, decision 23.
+- Week 12: approver pilot. Guide `docs/pilot-approvers.md` (order groups; messages must name the order),
+  `npm run pilot:report -- <start> --exclude=<builder emails>` (decisions by kind), export
+  `api/tune/export_decisions.py`. Mock shop has ORD-1042..1051 (>$500, pause). In the demo company each
+  visitor reads only their own requests (migration 20261209000000). Write-up: `docs/eval-week12-approver-pilot.md`, decision 24.
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

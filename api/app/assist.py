@@ -160,8 +160,32 @@ class DecisionError(Exception):
         self.status = status
 
 
+# Week 12 pilot: the same order sent twice paused twice and was approved twice; only the shop's own
+# check stopped the second refund. Before approving, look for another request on the same order whose
+# action has run or is running. The order id is the Ops agent's structured proposal, not the message.
+ACTED = ("ops_running", "ops_committed")
+DUPLICATE_PREFIX = "Another request for"  # the web page matches this to offer "Approve anyway"
+
+
+def order_of(req: dict) -> str | None:
+    return (((req.get("ops") or {}).get("proposed_action") or {}).get("args") or {}).get("order_id")
+
+
+def other_action_on_order(req: dict) -> dict | None:
+    """Another request in the same company that already ran (or is running) an action on this order."""
+    oid = order_of(req)
+    if not oid:
+        return None
+    rows = (admin_client().table("assist_requests").select("id, status, ops")
+            .eq("company_id", req["company_id"]).in_("status", list(ACTED)).execute().data)
+    for r in rows:
+        if r["id"] != req["id"] and ((r.get("ops") or {}).get("proposed_action") or {}).get("action")                 and order_of(r) == oid:
+            return r
+    return None
+
+
 def decide(token: str, user_id: str, request_id: str, decision: str, edited_args: dict | None,
-           note: str | None, edited_reply: str | None = None) -> dict:
+           note: str | None, edited_reply: str | None = None, confirm_duplicate: bool = False) -> dict:
     """An approver's decision on a paused Ops run: stored first (the training record), then sent."""
     req = first_row(user_client(token).table("assist_requests").select("*").eq("id", request_id)
                     .maybe_single().execute())  # RLS: only members see it
@@ -186,6 +210,10 @@ def decide(token: str, user_id: str, request_id: str, decision: str, edited_args
             raise DecisionError(409, f"This request is {req['status']}, not waiting for approval.")
         if decision == "edit" and not req["ops"]["proposed_action"].get("action"):
             raise DecisionError(422, "Nothing to edit: the proposal is a reply with no action. Approve or reject it.")
+        if decision != "reject" and not confirm_duplicate and (other := other_action_on_order(req)):
+            done = "has already run" if other["status"] == "ops_committed" else "is running now"
+            raise DecisionError(409, f"{DUPLICATE_PREFIX} {order_of(req)} {done}. Check the order before approving "
+                                     "this one too, or reject it.")
         dec = db.table("decisions").insert({
             "request_id": req["id"], "company_id": req["company_id"], "ops_run_id": req["ops_run_id"],
             "decision": decision, "proposed_action": req["ops"]["proposed_action"], "edited_args": edited_args,

@@ -11,6 +11,9 @@ import { Check, ClipboardCheck, PenLine, X } from "lucide-react";
 import { useState } from "react";
 
 const BOX = "text-xs";
+// The API refuses an approval when another request on the same order already ran (week 12 pilot:
+// one order was approved twice). Its message starts with this; the approver may still go ahead.
+const DUPLICATE_PREFIX = "Another request for";
 
 // Approve, edit or reject a paused run. The reply box is always open when there is an action: an
 // approver who only rewrites the reply sends an edit with the arguments unchanged, so the fix is kept
@@ -27,10 +30,11 @@ function DecisionForm({ row }: { row: AssistRow }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState(false);
 
   const replyChanged = hasAction && replyText.trim() !== draft.trim();
 
-  const send = async (choice: "approve" | "reject") => {
+  const send = async (choice: "approve" | "reject", confirmDuplicate = false) => {
     // Approving with changed arguments or a changed reply is an edit.
     const decision = choice === "approve" && (editing || replyChanged) ? "edit" : choice;
     let edited: Record<string, unknown> | null = null;
@@ -51,16 +55,20 @@ function DecisionForm({ row }: { row: AssistRow }) {
     }
     setBusy(true);
     setError(null);
+    setDuplicate(false);
     try {
       await apiPost(`/requests/${row.id}/decision`, {
         decision,
         edited_args: edited,
         edited_reply: decision === "edit" ? replyText.trim() : null,
         note: note.trim() || null,
+        confirm_duplicate: confirmDuplicate,
       });
       setDone(decision);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The decision was not sent.");
+      const message = err instanceof Error ? err.message : "The decision was not sent.";
+      setError(message);
+      setDuplicate(choice === "approve" && message.startsWith(DUPLICATE_PREFIX));
     }
     setBusy(false);
   };
@@ -88,6 +96,11 @@ function DecisionForm({ row }: { row: AssistRow }) {
       <Label htmlFor={`note-${row.id}`}>Note (optional, kept with the decision)</Label>
       <Textarea id={`note-${row.id}`} rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={BOX} />
       {error && <Notice tone="error">{error}</Notice>}
+      {duplicate && (
+        <Button size="sm" variant="outline" className="w-fit" disabled={busy} onClick={() => send("approve", true)}>
+          Approve anyway (I checked the order)
+        </Button>
+      )}
       <div className="flex flex-wrap gap-2">
         {editing ? (
           <>
