@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type Role = "admin" | "agent" | "approver";
-// isDemo: the shared demo company visitors join (week 11); everyone in it sees its requests.
+// isDemo: the shared demo company visitors join (week 11); since week 12 each visitor sees only their own requests.
 export type MyCompany = { id: string; name: string; role: Role; isDemo: boolean };
 
 export const BUCKET = "policy-docs";
