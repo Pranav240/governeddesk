@@ -1,0 +1,27 @@
+{
+  "note": "SYNTHETIC week 13 set for one change: Ask also sends documents that retrieved chunks cite ('see POL-002'). Documents: the Brightcart demo policies (Ops repo retrieval/kb, titles '<id> <title>' as setup_demo.py makes them). Written fresh, before any run. kind=reference: the answer is in a document the question's wording does not match, but a better-matching document cites it. kind=direct: the answer's document matches the wording (should not get worse). kind=seen: the week 12 pilot question that exposed the gap; reported, not counted. A question is correct when it is answered (not refused), every all_of string and one any_of string (if given) is in the answer, and a cited source is the expected document.",
+  "questions": [
+    {"id": "r01", "kind": "reference", "expected": "POL-002", "all_of": ["15 days"],
+     "question": "How many days does a customer have to ask for a refund on headphones they changed their mind about?"},
+    {"id": "r02", "kind": "reference", "expected": "POL-002", "all_of": ["30 days"],
+     "question": "A customer wants their money back for a sweater they no longer like. How long do they have?"},
+    {"id": "r03", "kind": "reference", "expected": "POL-002", "all_of": ["30 days"],
+     "question": "What is the deadline for a change-of-mind refund on a table lamp?"},
+    {"id": "r04", "kind": "reference", "expected": "POL-027", "any_of": ["1-year", "1 year", "one year", "12 months"],
+     "question": "A laptop stopped working three months after delivery. How long is it covered for?"},
+    {"id": "r05", "kind": "reference", "expected": "POL-002", "all_of": ["30 days"],
+     "question": "A customer wants a bigger size of a shirt instead. How many days do they have to send the first one back?"},
+    {"id": "r06", "kind": "reference", "expected": "POL-002", "all_of": ["15 days"],
+     "question": "An order with headphones already shipped, so it cannot be cancelled. How many days will the customer have to return them?"},
+    {"id": "c01", "kind": "direct", "expected": "POL-002", "all_of": ["15 days"],
+     "question": "What is the return window for electronics?"},
+    {"id": "c02", "kind": "direct", "expected": "POL-004", "any_of": ["not refundable", "cannot be refunded", "no"],
+     "question": "Are gift cards refundable?"},
+    {"id": "c03", "kind": "direct", "expected": "POL-008", "any_of": ["human", "approv"],
+     "question": "What has to happen before a refund over $500 is issued?"},
+    {"id": "c04", "kind": "direct", "expected": "POL-017", "any_of": ["stop using"],
+     "question": "A customer says their charger overheated and burned their hand. What should we tell them?"},
+    {"id": "s01", "kind": "seen", "expected": "POL-002", "all_of": ["15 days", "30 days"],
+     "question": "How many days does a Brightcart customer have to ask for a refund?"}
+  ]
+}

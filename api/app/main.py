@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from . import assist, llm, usage
-from .answer import answer_question, candidates
+from .answer import answer_question, candidates, with_references
 from .ops_client import OpsUnavailable
 from .config import get_settings
 from .ingest import ingest_document
@@ -115,7 +115,8 @@ class SearchRequest(BaseModel):
 def search_policy(body: SearchRequest, caller: Caller = Depends(current_user)) -> dict:
     """Policy chunks for an agent's search tool (week 5): retrieval only, no model call.
     Runs as the user, so RLS limits it to their companies, the same as /ask."""
-    rows = candidates(caller.token, body.company_id, body.query.strip(), body.k)
+    query = body.query.strip()
+    rows = with_references(caller.token, body.company_id, query, candidates(caller.token, body.company_id, query, body.k))
     return {
         "chunks": [
             {

@@ -1,5 +1,6 @@
 """Answering: search the user's company (as the user), refuse weak matches, cite sources."""
 
+import json
 import logging
 import re
 import time
@@ -118,6 +119,57 @@ def rerank(question: str, rows: list[dict]) -> list[dict] | None:
     return sorted(ranked, key=lambda r: r["rerank_score"], reverse=True)
 
 
+# A document ID as policies cite each other: "see POL-002". Titles of such documents start with it.
+DOC_REF = re.compile(r"\b([A-Z]{2,6}-\d{2,5})\b")
+MAX_REF_LOOKUPS = 6
+
+
+def _title_id(row: dict) -> str | None:
+    found = DOC_REF.match((row.get("metadata") or {}).get("title") or "")
+    return found.group(1) if found else None
+
+
+def with_references(token: str, company_id: str, question: str, rows: list[dict]) -> list[dict]:
+    """Week 12 pilot: "how many days to ask for a refund?" found POL-001 ("change of mind within the
+    return window ... (see POL-002)") but not POL-002, which never says "refund". So: for document IDs
+    the retrieved chunks mention, in rank order then text order, add the best-matching chunk of each
+    referenced document that is not already here, up to follow_references of them. Runs as the user
+    (RLS). Documents without IDs in their titles are unaffected."""
+    limit = get_settings().follow_references
+    if limit <= 0 or not rows:
+        return rows
+    have = {i for i in map(_title_id, rows) if i}
+    wanted = []
+    for r in rows:
+        for ref in DOC_REF.findall(r.get("content") or ""):
+            if ref not in have and ref not in wanted:
+                wanted.append(ref)
+    if not wanted:
+        return rows
+    added, q = [], None
+    db = user_client(token)
+    for ref in wanted[:MAX_REF_LOOKUPS]:
+        if len(added) >= limit:
+            break
+        found = (db.table("document_chunks").select("id, document_id, chunk_index, content, metadata, embedding")
+                 .eq("company_id", company_id).like("metadata->>title", f"{ref}%").execute().data or [])
+        found = [c for c in found if _title_id(c) == ref]  # POL-002, not POL-0021
+        if not found:
+            continue
+        q = q or embed_query(question)
+        best = max(found, key=lambda c: _cosine(q, c["embedding"]))
+        added.append({**{k: v for k, v in best.items() if k != "embedding"},
+                      "similarity": _cosine(q, best["embedding"]), "via_reference": True})
+    return rows + added
+
+
+def _cosine(q: list[float], emb) -> float:
+    v = json.loads(emb) if isinstance(emb, str) else emb
+    dot = sum(a * b for a, b in zip(q, v))
+    norm = (sum(a * a for a in q) ** 0.5) * (sum(b * b for b in v) ** 0.5)
+    return dot / norm if norm else 0.0
+
+
 def retrieve(token: str, company_id: str, question: str) -> tuple[list[dict], str]:
     """Top-k chunks and how they were ordered: 'vector', 'hybrid', 'rerank',
     or '<first stage>_fallback' when the reranker failed."""
@@ -177,6 +229,7 @@ def answer_question(token: str, company_id: str, question: str) -> dict:
     # Gate 1: weak retrieval -> refuse without calling the model.
     if _weak(rows, mode):
         return _refusal("weak_match", rows, started, mode)
+    rows = with_references(token, company_id, question, rows)
 
     sources = "\n\n".join(
         f'<source id="{i}" title="{(r.get("metadata") or {}).get("title", "")}">\n{r["content"]}\n</source>'

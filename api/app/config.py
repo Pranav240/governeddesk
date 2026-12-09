@@ -34,6 +34,9 @@ class Settings:
     rerank_refuse_below: float
     # First-stage search (week 4): "vector" (default) or "hybrid" (vector + Postgres full-text, fused).
     search_mode: str
+    # Week 13: when a retrieved chunk says "see POL-002", also send up to this many referenced
+    # documents that were not retrieved (0 = off). Gate 1 still judges only what search found.
+    follow_references: int
     # Model gateway (week 3). LiteLLM names, e.g. ollama_chat/qwen2.5:3b. Empty = no fallback.
     fallback_model: str | None
     model_timeout: float
@@ -75,6 +78,7 @@ def get_settings() -> Settings:
         candidates=int(os.environ.get("CANDIDATES", "20")),
         rerank_refuse_below=float(os.environ.get("RERANK_REFUSE_BELOW", DEFAULT_RERANK_REFUSE_BELOW)),
         search_mode=_search_mode(),
+        follow_references=int(os.environ.get("FOLLOW_REFERENCES", "2")),
         fallback_model=os.environ.get("FALLBACK_MODEL") or None,
         model_timeout=float(os.environ.get("MODEL_TIMEOUT", "120")),
         user_daily_calls=int(os.environ.get("USER_DAILY_CALLS", "20")),
