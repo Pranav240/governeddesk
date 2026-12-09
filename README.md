@@ -115,7 +115,7 @@ Tests: `npm run test:rls`, `npm run test:storage`, `cd api; uv run pytest -q`,
   the first action after idle waits about 30 s for a cold start.
 - The reranker is not deployed; the live demo uses vector search only.
 - A second action on an order that already had one needs the approver to confirm ("Approve anyway");
-  two approvals in the same second are not locked against each other. A failed Ops run shows no reason.
+  two approvals in the same second are not locked against each other.
 - One API instance, no load test. Latency numbers are small samples.
 - All evaluation data is synthetic and small (14-44 test rows per set); several results are noted as
   within noise in the decisions log.
