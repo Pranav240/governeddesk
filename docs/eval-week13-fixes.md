@@ -24,3 +24,18 @@ Model cost of all evals: about $0.05.
 - The order lock is in-process: right while the Ops API runs as one instance (Cloud Run max 1), not
   across instances (that would need a database lock). The re-check only knows refund and status
   rules; the shop's own checks stay the last line.
+
+## Second round (after the merge)
+
+| Issue | Finding or change | Measured |
+|---|---|---|
+| Live router answered 1 email-only refund in 4 from policy | Not the router: that request was served by the **old** API revision (00017) seconds before the new one (00018) was ready; the deploy check looked at the configured image, not the serving revision. The new revision sent 3/3 to Ops | Brightcart dev set (8 requests x 3 runs): 24/24 with no prompt change; the exact live sentence x 8: 8/8. Test split left unused (nothing was changed) |
+| `/ask` refused "headphones" because the policy lists categories (Electronics) | Answer prompt: may place a product in a category the sources name when the fit is obvious, must say which; if none clearly fits, not in the sources | Item questions: dev 1/4 -> 4/4, test 3/5 -> 5/5. No-fitting-category questions (bicycle, car tyres, concert tickets) still refused: 3/3 both ways. Week 4 dev unchanged (15/15, 5/5 refusals, 0 unanswerable answered) |
+| CI test step hung twice with no output | Cause still unknown. helm is the only outside program the tests start, so each call now has a 60 s limit (Ops repo) | No hang since the stack dump went in (5 runs) |
+
+Reports: `docs/eval-week13-brightcart-dev-before.md`, `docs/eval-week13-categories-{dev,test}-{before,after}.md`,
+`docs/eval-week4-w13-category-rule.md`.
+
+Weak points: category sets are 14 questions written by the builder, one run each. The Assist agent's
+own prompt did not get the category rule (not measured there). The helm limit guards one suspect;
+the hang may be something else.
