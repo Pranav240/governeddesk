@@ -60,9 +60,13 @@ agent was not deployed. Week 11 deployed it, so this week asked real people to d
 1. **Duplicate approval.** ORD-1048 was sent twice, 30 s apart. Both runs read the order before
    either refund ran, so both paused, and the tester approved both. The mock shop refused the second
    refund (409, already refunded). Nothing was refunded twice, but the shop stopped it, not
-   GovernedDesk or the Ops agent. A real payment system may not. Not fixed: a warning on the
-   Approvals page when another request for the same order is open, or a per-order lock in the Ops
-   agent, would close it.
+   GovernedDesk or the Ops agent. A real payment system may not. **Fixed after the pilot:** before
+   an approve or edit, the API looks for another request in the same company whose action on the
+   same order (the order id from the Ops agent's proposal, not the message) has run or is running,
+   and refuses with 409. The Approvals page shows why and offers "Approve anyway" (a second partial
+   refund can be right). Reject is never blocked. 4 API tests; on the pilot's real rows the second
+   ORD-1048 request finds the first. Left: two approvals sent within the same second can both pass
+   (no lock), and the Ops agent itself still has no per-order check.
 2. **No reason on a failed run.** That second run showed "failed" with no reason; the Ops agent's
    error does not reach GovernedDesk. Not fixed.
 3. **Order numbers.** A message without an order number goes to a policy answer, not to the Ops

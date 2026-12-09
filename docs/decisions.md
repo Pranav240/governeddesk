@@ -572,7 +572,9 @@ Short notes on why things are the way they are. Newest at the bottom.
   member now reads only their own requests and decisions (RLS, migration 20261209000000); normal
   companies keep one shared queue. RLS 52/52 twice.
 - **Weak points:** 3 people, 8 decisions, cases written by the builder; quick approvals (most within
-  a minute or two) cannot be told apart from good drafts. Found and not fixed: a duplicate request
-  for the same order paused twice and was approved twice (the shop's 409 stopped the second refund,
-  not our code); a failed run shows no reason; messages without an order number get a policy answer;
+  a minute or two) cannot be told apart from good drafts. A duplicate request for the same order
+  paused twice and was approved twice (the shop's 409 stopped the second refund, not our code):
+  fixed after the pilot, the API now refuses a second action on an order unless the approver
+  confirms ("Approve anyway"); no lock for two approvals in the same second. Not fixed: a failed run
+  shows no reason; messages without an order number get a policy answer;
   `/ask` misses POL-002 for "how many days to ask for a refund".
