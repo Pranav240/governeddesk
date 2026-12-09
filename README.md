@@ -7,8 +7,13 @@ cover it. Risky actions (refunds, cancellations) pause until a person approves, 
 **Live demo:** https://governeddesk.vercel.app (open sign-up; usage is capped per user and per day).
 All demo data is synthetic.
 
-Portfolio project by Pranav Thota, built in 10 weekly steps. Every tool below had a job and a
+Portfolio project by Pranav Thota, built in 13 weekly steps. Every tool below had a job and a
 measured result; the numbers, the failures and the trade-offs are in [`docs/`](docs/).
+
+**Status: complete** (2026-12-09). The 8 planned weeks plus 5 more (backup model, two pilots with real
+people, the Ops agent in the cloud, fixes from the pilots) are done, deployed and merged. Open items are
+listed under [Limits](#limits); tools from the plan that were not used, and why, are in decision 26.
+Resume summary: [`docs/resume.md`](docs/resume.md).
 
 ## What it does
 
