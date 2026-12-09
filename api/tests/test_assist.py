@@ -26,7 +26,11 @@ class Query:
         return self
 
     def eq(self, col, val):
-        self.filters.append((col, val))
+        self.filters.append((col, lambda v, want=val: v == want))
+        return self
+
+    def in_(self, col, vals):
+        self.filters.append((col, lambda v, want=tuple(vals): v in want))
         return self
 
     def maybe_single(self):
@@ -51,7 +55,7 @@ class Query:
             row = {"id": str(uuid.uuid4()), "sent": False, **self.payload}
             rows.append(row)
             return Result([dict(row)])
-        hit = [r for r in rows if all(r.get(c) == v for c, v in self.filters)]
+        hit = [r for r in rows if all(ok(r.get(c)) for c, ok in self.filters)]
         if self.op == "delete":
             self.db[self.table] = [r for r in rows if r not in hit]
             return Result([dict(r) for r in hit])
@@ -343,3 +347,46 @@ def test_ops_error_status_raises(monkeypatch):
     with pytest.raises(ops_client.OpsUnavailable) as e:
         ops_client.get_run("x", client=down)
     assert not isinstance(e.value, ops_client.OpsRefused)
+
+
+def other_on_same_order(data, status, order="ORD-1048", oid="r0"):
+    data["assist_requests"].append({"id": oid, "company_id": "c1", "status": status, "ops_run_id": "run-0",
+                                    "ops": {"proposed_action": {"action": "refund",
+                                                                "args": {"amount": 699, "order_id": order}}}})
+
+
+def paused_on_order(data, order="ORD-1048"):
+    row = paused(data)
+    row["ops"]["proposed_action"]["args"]["order_id"] = order
+    return row
+
+
+@pytest.mark.parametrize("status", ["ops_committed", "ops_running"])
+def test_approving_a_second_action_on_the_same_order_is_refused(env, status):
+    data, calls, _ = env
+    paused_on_order(data)
+    other_on_same_order(data, status)
+    with pytest.raises(assist.DecisionError) as e:
+        assist.decide("t", "u1", "r1", "approve", None, None)
+    assert e.value.status == 409 and str(e.value).startswith(assist.DUPLICATE_PREFIX + " ORD-1048")
+    assert not data.get("decisions") and calls == []  # nothing stored, nothing sent
+
+
+def test_approve_anyway_goes_through(env):
+    data, calls, _ = env
+    paused_on_order(data)
+    other_on_same_order(data, "ops_committed")
+    assert assist.decide("t", "u1", "r1", "approve", None, None, confirm_duplicate=True)["sent"]
+    assert calls[0][:3] == ("decide", "run-1", "approve")
+
+
+def test_reject_and_other_orders_and_failed_runs_are_not_blocked(env):
+    data, _, _ = env
+    paused_on_order(data)
+    other_on_same_order(data, "ops_failed")                      # the shop refused it: nothing ran
+    other_on_same_order(data, "ops_committed", order="ORD-1011", oid="r2")  # a different order
+    assert assist.decide("t", "u1", "r1", "approve", None, None)["sent"]
+    data["decisions"] = []
+    data["assist_requests"][0]["status"] = "ops_paused"
+    other_on_same_order(data, "ops_committed", oid="r3")
+    assert assist.decide("t", "u1", "r1", "reject", None, None)["sent"]  # rejecting is always allowed
