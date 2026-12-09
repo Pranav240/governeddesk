@@ -38,11 +38,13 @@ def rows_for(decisions: list[dict], requests: dict[str, dict]) -> list[dict]:
             continue
         base = {"id": d["id"], "synthetic": False, "source": "real decision", "decision": d["decision"],
                 "prompt": prompt(req, d["proposed_action"])}
-        if d["decision"] == "edit" and d.get("edited_reply"):
+        # An edit that changed only the arguments keeps the draft reply: chosen == rejected would be a
+        # pair with nothing to learn, so it counts as the approver accepting that reply (week 13).
+        if d["decision"] == "edit" and d.get("edited_reply") and d["edited_reply"].strip() != draft.strip():
             rows.append({**base, "chosen": d["edited_reply"], "rejected": draft,
                          "edited_args": d.get("edited_args")})
         else:
-            rows.append({**base, "completion": draft, "label": d["decision"] == "approve"})
+            rows.append({**base, "completion": draft, "label": d["decision"] in ("approve", "edit")})
     return rows
 
 
