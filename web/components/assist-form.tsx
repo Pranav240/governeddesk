@@ -84,8 +84,8 @@ export function AssistForm({ companyId, isDemo = false }: { companyId: string; i
         {isDemo && (
           <div className="flex flex-col gap-3">
             <Notice>
-              Shared demo: everyone in this demo shop sees these requests and can decide on them. Do not
-              type personal information.
+              Demo: only you see your requests, but the shop&apos;s orders are shared, so an order another visitor
+              refunded stays refunded. Do not type personal information.
             </Notice>
             <p className="text-sm text-muted-foreground">Try one (fills the form):</p>
             <div className="flex flex-wrap gap-2">

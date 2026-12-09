@@ -1,6 +1,6 @@
 // GovernedDesk: Row Level Security test against your real Supabase project.
 // Run from the repo root:  npm run test:rls
-// Creates 4 throwaway users and up to 6 companies, runs 49 checks, then deletes everything.
+// Creates 5 throwaway users and up to 6 companies, runs 52 checks, then deletes everything.
 
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -258,6 +258,37 @@ try {
   check('48 A user who already has a company cannot join the demo', !!r48.error);
   const r49 = await anonClient.rpc('join_demo_company', { cid: coDemo });
   check('49 Signed-out user cannot join the demo', !!r49.error);
+
+  // ---- week 12: in the demo each visitor sees only their own requests; normal companies share ----
+  const e = await makeUser('e');
+  const r50e = await e.client.rpc('join_demo_company', { cid: coDemo });
+  if (r50e.error) throw new Error(`E joins demo: ${r50e.error.message}`);
+  const seedReq = async (company, by, text) => {
+    const r = await admin.from('assist_requests').insert({
+      company_id: company, created_by: by, text, route: 'ops', status: 'ops_paused', ops_run_id: `rls-${text}-${run}`,
+    }).select().single();
+    if (r.error) throw new Error(`seed request ${text}: ${r.error.message}`);
+    return r.data.id;
+  };
+  const reqD = await seedReq(coDemo, d.id, 'demo-d');
+  const reqE = await seedReq(coDemo, e.id, 'demo-e');
+  for (const [rid, by] of [[reqD, d.id], [reqE, e.id]]) {
+    const r = await admin.from('decisions').insert({
+      request_id: rid, company_id: coDemo, ops_run_id: `rls-dec-${rid}`, decision: 'approve',
+      proposed_action: { action: 'refund', args: { amount: 1 } }, decided_by: by,
+    });
+    if (r.error) throw new Error(`seed demo decision: ${r.error.message}`);
+  }
+  const r50 = await d.client.from('assist_requests').select('id').eq('company_id', coDemo);
+  check("50 Demo visitor D reads own demo request, not visitor E's",
+    r50.data?.length === 1 && r50.data[0].id === reqD, JSON.stringify(r50.data ?? r50.error));
+  const r51 = await d.client.from('decisions').select('request_id').eq('company_id', coDemo);
+  check("51 Demo visitor D reads the decision on own request, not on E's",
+    r51.data?.length === 1 && r51.data[0].request_id === reqD, JSON.stringify(r51.data ?? r51.error));
+  const reqC = await seedReq(coA, c.id, 'company-a-by-c');
+  const r52 = await a.client.from('assist_requests').select('id').eq('id', reqC);
+  check('52 In a normal company, admin A still reads a request made by agent C', r52.data?.length === 1,
+    JSON.stringify(r52.data ?? r52.error));
 
   // ---- company limit: max 3 as admin (A already has 1) ----
   for (const n of [2, 3]) {

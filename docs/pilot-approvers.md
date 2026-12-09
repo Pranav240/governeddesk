@@ -26,8 +26,8 @@ never type real names, emails, orders or personal information.
 6. Tell Pranav: which drafts you changed and why, anything confusing, and how much you would trust
    the agent with refunds (1-5).
 
-The demo is shared: everyone who joins sees the same requests and can decide on them. Please only
-decide on your own orders.
+You see only your own requests. The shop itself is shared, so use only your group's orders: an order
+another tester refunded stays refunded.
 
 ## Your orders
 

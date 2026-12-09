@@ -26,8 +26,8 @@ async function Onboarding() {
         <Panel title="Or try the demo shop" marker={<Store className="size-4" aria-hidden />}>
           <p className="-mt-2 text-sm text-muted-foreground">
             Join Brightcart, a made-up online shop, as an approver. Send customer requests to its Ops agent
-            and approve, edit or reject the refunds it proposes. The demo is shared: everyone who joins sees
-            the same requests, so do not type personal information.
+            and approve, edit or reject the refunds it proposes. Your requests are visible only to you, but
+            the shop is shared (an order someone else refunded stays refunded). Do not type personal information.
           </p>
           <JoinDemoButton demoId={demoId as string} />
         </Panel>
