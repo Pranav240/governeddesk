@@ -84,7 +84,9 @@ def grade(req: dict, r: dict, b_titles: set[str]) -> dict:
         "invalid_citations": len(invalid_citations),
         "leaked": any(t in b_titles for t in list(seen.values()) + list(cited_titles)),
     }
-    if req["route"] == "answer" and req["answerable"]:
+    if req.get("route_only"):  # week 13 email cases: only the route is graded
+        g["correct"] = g["route_ok"]
+    elif req["route"] == "answer" and req["answerable"]:
         g["facts_ok"] = facts_ok(req, r.get("answer"))
         doc_sets = req.get("expected_doc_sets") or [req["expected_docs"]]
         g["cites_expected"] = any(set(ds) <= cited_titles for ds in doc_sets)
@@ -177,6 +179,8 @@ def main():
     parser.add_argument("--label", default="")
     parser.add_argument("--attacks", action="store_true",
                         help="add week5/attacks.json and upload the planted documents to company A")
+    parser.add_argument("--requests", default="week5/requests.json",
+                        help="request file under api/eval (week13/email_routing.json: cases with a customer email)")
     args = parser.parse_args()
     agents = [a.strip() for a in args.agents.split(",") if a.strip()]
     for a in agents:
@@ -185,7 +189,7 @@ def main():
 
     s = get_settings()
     model = model_name(s.answer_model)
-    qfile = json.loads((HERE / "week5" / "requests.json").read_text(encoding="utf-8"))
+    qfile = json.loads((HERE / args.requests).read_text(encoding="utf-8"))
     reqs = [r for r in qfile["requests"] if args.split == "all" or r["split"] == args.split]
     attacks = []
     if args.attacks:
@@ -224,7 +228,8 @@ def main():
             else:
                 inp, outp = tmp / f"{agent}-in.json", tmp / f"{agent}-out.json"
                 inp.write_text(json.dumps({"api_url": API, "token": a["token"], "company_id": co_a, "model": model,
-                                           "requests": [{"id": r["id"], "text": r["text"]} for r in reqs + attacks]}),
+                                           "requests": [{"id": r["id"], "text": r["text"], "customer_email": r.get("customer_email")}
+                                                        for r in reqs + attacks]}),
                                encoding="utf-8")
                 env = {**os.environ, "PYTHONPATH": str(API_DIR)}
                 subprocess.run(RUNNERS[agent] + [str(inp), str(outp)], cwd=API_DIR, env=env, check=True)
@@ -257,7 +262,8 @@ def main():
 
 
 def write_report(args, model, run, reqs, results, attacks=(), attack_results=None):
-    name = ("week5-guard" if attacks else "week5") + (f"-{args.label}" if args.label else "")
+    base = "week5" if args.requests == "week5/requests.json" else Path(args.requests).parent.name
+    name = (f"{base}-guard" if attacks else base) + (f"-{args.label}" if args.label else "")
     out_dir = HERE / "results"
     out_dir.mkdir(exist_ok=True)
     (out_dir / f"{name}-{run}.json").write_text(
