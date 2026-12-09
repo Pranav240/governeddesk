@@ -1,4 +1,17 @@
-# Week 13: following document references in /ask
+# Week 13: following document references in /ask (tried, dropped)
+
+**Decision: dropped.** The code (Ask and the agent's search also get up to 2 documents that retrieved
+chunks cite, e.g. "see POL-002") and this eval are in commit 95aed9b, removed in the next commit.
+
+- It fixed only the case it was built for: the week 12 pilot question (s01), where POL-002 was not
+  retrieved at all.
+- On the fresh questions it was no better: 4/6 -> 3/6 on "reference" questions, 4/4 on direct ones.
+  The fresh "reference" questions did not test the new path: search already found POL-002 for all 6.
+- The real misses are a different gap: the model refuses "headphones" or "table lamp" because the
+  policy lists categories (Electronics, Home) and the prompt forbids guessing.
+- It sent ~2 more sources per question (5.0 -> 6.9). One run per setting: 1 question either way is noise.
+- Grading note: the first grading wanted "15 days" and rejected "15-day window"; both settings were
+  regraded from the saved answers (no new model calls) with "N-day" read as "N days".
 
 Run 1796810599, model `claude-haiku-5-5`, vector search, no reranker (as in the cloud), Brightcart demo policies. Questions: `api/eval/week13/references.json` (synthetic, written fresh).
 Correct = answered, key facts present, and the expected document cited.

@@ -16,7 +16,7 @@ from gd_agents.plain_runner import run_one
 from gd_agents.spec import PolicySearch, user_message
 
 from . import ops_client, usage
-from .answer import candidates, with_references
+from .answer import candidates
 from .config import get_settings
 from .llm import model_name
 from .supa import admin_client, first_row, user_client
@@ -39,7 +39,7 @@ def role_in(token: str, user_id: str, company_id: str) -> str | None:
 
 def _fetch(token: str, company_id: str):
     def fetch(query: str, k: int) -> list[dict]:
-        rows = with_references(token, company_id, query, candidates(token, company_id, query, k))
+        rows = candidates(token, company_id, query, k)
         return [{"id": r["id"], "title": (r.get("metadata") or {}).get("title"), "content": r["content"]}
                 for r in rows]
     return fetch
