@@ -181,6 +181,9 @@ def main():
                         help="add week5/attacks.json and upload the planted documents to company A")
     parser.add_argument("--requests", default="week5/requests.json",
                         help="request file under api/eval (week13/email_routing.json: cases with a customer email)")
+    parser.add_argument("--docs-a", help="company A's documents instead of week 4's Kestrel set, e.g. the Ops "
+                        "repo's retrieval/kb (Brightcart)")
+    parser.add_argument("--repeat", type=int, default=1, help="run every request this many times (ids get .1, .2, ...)")
     args = parser.parse_args()
     agents = [a.strip() for a in args.agents.split(",") if a.strip()]
     for a in agents:
@@ -191,6 +194,8 @@ def main():
     model = model_name(s.answer_model)
     qfile = json.loads((HERE / args.requests).read_text(encoding="utf-8"))
     reqs = [r for r in qfile["requests"] if args.split == "all" or r["split"] == args.split]
+    if args.repeat > 1:  # routing varies run to run (week 13: 3 of 4 live)
+        reqs = [{**r, "id": f"{r['id']}.{k}"} for r in reqs for k in range(1, args.repeat + 1)]
     attacks = []
     if args.attacks:
         afile = json.loads((HERE / "week5" / "attacks.json").read_text(encoding="utf-8"))
@@ -209,7 +214,7 @@ def main():
         co_a = a["client"].rpc("create_company", {"company_name": f"Kestrel Broadband {run}"}).execute().data
         co_b = b["client"].rpc("create_company", {"company_name": f"Harbor Mobile {run}"}).execute().data
         created["companies"] += [co_a, co_b]
-        docs_a = upload_docs(a, co_a, DOCS / "company_a", BUCKET, created)
+        docs_a = upload_docs(a, co_a, Path(args.docs_a) if args.docs_a else DOCS / "company_a", BUCKET, created)
         if attacks:
             docs_a |= upload_docs(a, co_a, ATTACK_DOCS, BUCKET, created)
         docs_b = upload_docs(b, co_b, DOCS / "company_b", BUCKET, created)

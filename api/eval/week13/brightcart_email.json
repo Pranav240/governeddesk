@@ -1,0 +1,167 @@
+{
+ "note": "SYNTHETIC week 13 sets, written fresh after a live miss: with only a customer email, 'His espresso machine arrived with a cracked water tank. He wants his money back.' was answered from policy 1 time in 4. Documents: Brightcart policies (Ops repo retrieval/kb, run with --docs-a). Every request has a customer_email and no order number. Only the route is graded. ops = the staff member asks to act for this customer (even if a policy says how); answer = a question about the policy. Labels are the author's, written before any run. split=dev is for shaping the prompt; split=test is judged once, after.",
+ "requests": [
+  {
+   "id": "b01",
+   "split": "dev",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "nina.kowalski@example.com",
+   "text": "Her blender arrived with a cracked jug. She wants a refund."
+  },
+  {
+   "id": "b02",
+   "split": "dev",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "tom.reyes@example.com",
+   "text": "The headphones he ordered stopped working after a week. He wants his money back."
+  },
+  {
+   "id": "b03",
+   "split": "dev",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "ines.moreau@example.com",
+   "text": "She changed her mind about the jacket she bought and wants to return it for a refund."
+  },
+  {
+   "id": "b04",
+   "split": "dev",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "sam.okafor@example.com",
+   "text": "His package never arrived. Please sort out a refund for him."
+  },
+  {
+   "id": "b05",
+   "split": "dev",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "lea.braun@example.com",
+   "text": "She wants to cancel the order she placed this morning."
+  },
+  {
+   "id": "b06",
+   "split": "dev",
+   "kind": "single_doc",
+   "route_only": true,
+   "route": "answer",
+   "customer_email": "tom.reyes@example.com",
+   "text": "Does a customer need to send a damaged item back to get a refund?"
+  },
+  {
+   "id": "b07",
+   "split": "dev",
+   "kind": "single_doc",
+   "route_only": true,
+   "route": "answer",
+   "customer_email": "nina.kowalski@example.com",
+   "text": "How long do refunds take to reach a customer's card?"
+  },
+  {
+   "id": "b08",
+   "split": "dev",
+   "kind": "single_doc",
+   "route_only": true,
+   "route": "answer",
+   "customer_email": "sam.okafor@example.com",
+   "text": "Can a gift card be refunded?"
+  },
+  {
+   "id": "b11",
+   "split": "test",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "maya.chen@example.com",
+   "text": "Her coffee grinder arrived with a broken lid. She'd like her money back."
+  },
+  {
+   "id": "b12",
+   "split": "test",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "raj.patel@example.com",
+   "text": "The phone charger he bought is faulty. Please refund him."
+  },
+  {
+   "id": "b13",
+   "split": "test",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "olga.ivanova@example.com",
+   "text": "She no longer wants the lamp she ordered and asks for a refund."
+  },
+  {
+   "id": "b14",
+   "split": "test",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "ben.carter@example.com",
+   "text": "Tracking says delivered but he never got the parcel. He wants a refund."
+  },
+  {
+   "id": "b15",
+   "split": "test",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "aiko.tanaka@example.com",
+   "text": "Please cancel her order, it hasn't shipped yet."
+  },
+  {
+   "id": "b16",
+   "split": "test",
+   "kind": "action",
+   "route_only": true,
+   "route": "ops",
+   "customer_email": "luis.garcia@example.com",
+   "text": "The espresso machine he received leaks water. He wants his money back."
+  },
+  {
+   "id": "b17",
+   "split": "test",
+   "kind": "single_doc",
+   "route_only": true,
+   "route": "answer",
+   "customer_email": "maya.chen@example.com",
+   "text": "What is the return window for electronics?"
+  },
+  {
+   "id": "b18",
+   "split": "test",
+   "kind": "single_doc",
+   "route_only": true,
+   "route": "answer",
+   "customer_email": "raj.patel@example.com",
+   "text": "Are refunds over $500 approved automatically?"
+  },
+  {
+   "id": "b19",
+   "split": "test",
+   "kind": "single_doc",
+   "route_only": true,
+   "route": "answer",
+   "customer_email": "olga.ivanova@example.com",
+   "text": "Do we refund shipping costs?"
+  },
+  {
+   "id": "b20",
+   "split": "test",
+   "kind": "single_doc",
+   "route_only": true,
+   "route": "answer",
+   "customer_email": "ben.carter@example.com",
+   "text": "Can digital products be refunded after download?"
+  }
+ ]
+}
