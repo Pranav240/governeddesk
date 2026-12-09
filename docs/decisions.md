@@ -578,3 +578,16 @@ Short notes on why things are the way they are. Newest at the bottom.
   confirms ("Approve anyway"); no lock for two approvals in the same second. A failed run showed no
   reason: fixed after the pilot, the Ops agent now says why (e.g. the shop's 409). Not fixed: messages without an order number get a policy answer;
   `/ask` misses POL-002 for "how many days to ask for a refund".
+
+## 25. Week 13: fixes from the pilots, one tried and dropped
+
+- **Routing:** the router now sees the Assist form's customer email. Its rule already said a customer
+  email counts, but the email was a separate field it never saw. Fresh set 8/12 -> 12/12 (actions to
+  Ops 3/6 -> 6/6); week 5 routes 39/39. The Ops agent asks the customer for the missing order number.
+- **Dropped: following references** ("see POL-002") in `/ask`. It fixed the seen pilot question and
+  nothing else: 4/6 -> 3/6 on fresh questions, ~2 more sources each. Kept out rather than kept for
+  one seen case. The misses it showed are a different gap (item vs policy category), left open.
+- **Ops agent per-order lock:** an approved action re-reads its order under a lock and is blocked
+  with a reason if the order no longer allows it. Chosen over a database lock because the Ops API
+  runs as one instance; a second instance would need one.
+- **Weak points:** small builder-written sets, one run each; the lock is in-process only.

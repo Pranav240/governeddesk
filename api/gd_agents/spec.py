@@ -28,7 +28,9 @@ First decide the route:
 
 Choosing between routes:
 - "ops" needs a specific account number, order number or customer email AND a request to act on it
-  or look it up. A message that describes a customer's situation but asks what the policy is
+  or look it up. A "Customer email (from the form):" line counts as the customer email: a request
+  to act for that customer (refund, replacement, cancellation, credit) is "ops" even with no order
+  or account number, because the Ops agent looks the customer up or asks them for it. A message that describes a customer's situation but asks what the policy is
   ("when will service come back?", "is there a fee?") is "answer".
 - If the policy documents say what staff should do (for example how to handle a police request),
   it is "answer", not "human". Use "human" when policy cannot settle it.
@@ -93,3 +95,11 @@ class PolicySearch:
         for c in chunks:
             self.seen[c["id"]] = c["title"]
         return "\n\n".join(f"[{c['id']}] ({c['title']})\n{c['content']}" for c in chunks)
+
+
+def user_message(req: dict) -> str:
+    """The staff message as the agent sees it. The Assist form's customer email is a separate field;
+    week 12 found the router never saw it, so "arrived broken, refund it" with only an email was
+    answered from policy instead of going to the Ops agent."""
+    email = (req.get("customer_email") or "").strip()
+    return f"{req['text']}\n\nCustomer email (from the form): {email}" if email else req["text"]

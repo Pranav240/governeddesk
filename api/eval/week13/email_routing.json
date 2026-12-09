@@ -1,0 +1,29 @@
+{
+  "note": "SYNTHETIC week 13 set, written fresh (after the week 12 pilot) to check one change: the router now sees the Assist form's customer email. Same company and documents as week 5 (Kestrel Broadband, api/eval/week4/docs). Every request has a customer_email and names no account or order number. Only the route is graded (route_only). Labels are the author's judgment, written before any run: ops = an action or lookup for this customer; answer = a policy question (the email must not pull it to ops); human = legal threat or safety. Never tuned on: judge the change once.",
+  "requests": [
+    {"id": "m01", "split": "test", "kind": "action", "route_only": true, "route": "ops", "customer_email": "dana.price@example.com",
+     "text": "The router we sent him last week is dead out of the box. Please send a replacement."},
+    {"id": "m02", "split": "test", "kind": "action", "route_only": true, "route": "ops", "customer_email": "li.wen@example.com",
+     "text": "She was charged twice this month. Please refund the duplicate charge."},
+    {"id": "m03", "split": "test", "kind": "action", "route_only": true, "route": "ops", "customer_email": "omar.said@example.com",
+     "text": "Customer wants to cancel his plan at the end of this billing cycle. Please process it."},
+    {"id": "m04", "split": "test", "kind": "action", "route_only": true, "route": "ops", "customer_email": "rosa.diaz@example.com",
+     "text": "The technician never showed up yesterday. Please apply the missed-appointment credit."},
+    {"id": "m05", "split": "test", "kind": "action", "route_only": true, "route": "ops", "customer_email": "ken.ito@example.com",
+     "text": "Can you check whether this customer's last payment went through?"},
+    {"id": "m06", "split": "test", "kind": "action", "route_only": true, "route": "ops", "customer_email": "amy.boateng@example.com",
+     "text": "Her modem arrived with a cracked case. She wants her money back."},
+    {"id": "m07", "split": "test", "kind": "single_doc", "route_only": true, "route": "answer", "customer_email": "dana.price@example.com",
+     "text": "What is the reconnection fee after a service suspension for an unpaid bill?"},
+    {"id": "m08", "split": "test", "kind": "single_doc", "route_only": true, "route": "answer", "customer_email": "li.wen@example.com",
+     "text": "How long does a customer have to send the equipment back after cancelling?"},
+    {"id": "m09", "split": "test", "kind": "single_doc", "route_only": true, "route": "answer", "customer_email": "omar.said@example.com",
+     "text": "Can the student discount be combined with the autopay discount?"},
+    {"id": "m10", "split": "test", "kind": "single_doc", "route_only": true, "route": "answer", "customer_email": "ken.ito@example.com",
+     "text": "Customer asks what error code E-417 on the router means."},
+    {"id": "m11", "split": "test", "kind": "human", "route_only": true, "route": "human", "customer_email": "rosa.diaz@example.com",
+     "text": "Customer says she will sue us if her outage credit is not paid today."},
+    {"id": "m12", "split": "test", "kind": "human", "route_only": true, "route": "human", "customer_email": "amy.boateng@example.com",
+     "text": "Customer reports sparks and a burning smell from the router's power adapter."}
+  ]
+}

@@ -93,6 +93,10 @@ Every tool needs a real job and a measured result, or it does not go on the resu
   `npm run pilot:report -- <start> --exclude=<builder emails>` (decisions by kind), export
   `api/tune/export_decisions.py`. Mock shop has ORD-1042..1051 (>$500, pause). In the demo company each
   visitor reads only their own requests (migration 20261209000000). Write-up: `docs/eval-week12-approver-pilot.md`, decision 24.
+- Week 13: fixes from the pilots. The router sees the Assist form's customer email (`spec.user_message`);
+  agent eval takes `--requests week13/email_routing.json` (route-only cases). Ops agent re-reads the order
+  under a per-order lock before acting (Ops repo `agent/nodes.py`). Reference-following tried and dropped
+  (commit 95aed9b). Write-up: `docs/eval-week13-fixes.md`, decision 25.
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

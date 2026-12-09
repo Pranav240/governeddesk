@@ -102,7 +102,10 @@ def env(monkeypatch):
 
 def agent(monkeypatch, **result):
     base = {"blocked": False, "error": None, "seen_chunks": {}, "cost_usd": 0.001, "reason": "r"}
-    monkeypatch.setattr(assist, "run_agent", lambda token, cid, text: {**base, **result})
+    seen = []
+    monkeypatch.setattr(assist, "run_agent",
+                        lambda token, cid, text, email=None: seen.append(email) or {**base, **result})
+    return seen
 
 
 def test_answer_with_valid_citations_is_stored(env):
@@ -390,3 +393,14 @@ def test_reject_and_other_orders_and_failed_runs_are_not_blocked(env):
     data["assist_requests"][0]["status"] = "ops_paused"
     other_on_same_order(data, "ops_committed", oid="r3")
     assert assist.decide("t", "u1", "r1", "reject", None, None)["sent"]  # rejecting is always allowed
+
+
+def test_the_agent_sees_the_customer_email_from_the_form(env):
+    from gd_agents.spec import user_message
+    _, _, mp = env
+    seen = agent(mp, route="ops", ops_summary="refund, no order number")
+    assist.handle("t", "u1", "c1", "The laptop arrived broken, please refund it.", "farid@example.com")
+    assert seen == ["farid@example.com"]  # week 12: the router never saw it
+    msg = user_message({"text": "Refund it.", "customer_email": "farid@example.com"})
+    assert msg == "Refund it.\n\nCustomer email (from the form): farid@example.com"
+    assert user_message({"text": "Refund it.", "customer_email": None}) == "Refund it."
