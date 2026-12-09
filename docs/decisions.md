@@ -552,3 +552,27 @@ Short notes on why things are the way they are. Newest at the bottom.
   of about 30 s with no message; the Ops API uses the database owner role; Postgres 18 in the cloud vs
   17 in tests; database in another region; a visitor approves their own request; worst-case booking
   makes the caps much stricter than the real spend (about $0.002 a run).
+
+## 24. Week 12: an approver pilot instead of more synthetic tuning; demo visitors see only their own requests
+
+- **Job:** get real approver decisions for decision 19 (which tuned on synthetic pairs only), now that
+  the Ops agent is live (decision 23).
+- **Choice:** 3 testers, one group of 3 orders each, on the live demo. Before it: "Approve with my
+  reply" (a rewritten reply on approve is stored as an edit with the same arguments, so it becomes a
+  preference pair), a cold-start notice, a report that counts decisions by kind, and 10 more orders
+  over $500 so refunds pause.
+- **Rejected:** the reranker in the cloud (a second heavy service on the free tier) and LangSmith
+  tracing (needs a sign-up, no job yet) for now; more synthetic data (would not answer whether the
+  synthetic flaws are real).
+- **Results** (`docs/eval-week12-approver-pilot.md`): 8 decisions, all approve, 0 edits, 0 rejects, so
+  0 real pairs. All 8 real drafts pass the week 7 rule checks; the agent handled every planted catch
+  itself (part refund, earlier refund, extra $100 demand, safety escalation). Trust 4-5 out of 5.
+  Real cost $0.025. Decision 19 stands: nothing to tune on.
+- **Demo privacy:** every visitor's requests showed on everyone's Assist page. In a demo company a
+  member now reads only their own requests and decisions (RLS, migration 20261209000000); normal
+  companies keep one shared queue. RLS 52/52 twice.
+- **Weak points:** 3 people, 8 decisions, cases written by the builder; quick approvals (most within
+  a minute or two) cannot be told apart from good drafts. Found and not fixed: a duplicate request
+  for the same order paused twice and was approved twice (the shop's 409 stopped the second refund,
+  not our code); a failed run shows no reason; messages without an order number get a policy answer;
+  `/ask` misses POL-002 for "how many days to ask for a refund".
