@@ -67,8 +67,12 @@ agent was not deployed. Week 11 deployed it, so this week asked real people to d
    refund can be right). Reject is never blocked. 4 API tests; on the pilot's real rows the second
    ORD-1048 request finds the first. Left: two approvals sent within the same second can both pass
    (no lock), and the Ops agent itself still has no per-order check.
-2. **No reason on a failed run.** That second run showed "failed" with no reason; the Ops agent's
-   error does not reach GovernedDesk. Not fixed.
+2. **No reason on a failed run.** That second run showed "failed" with no reason: the Ops agent
+   filled its error field only when it crashed, not when the shop refused the action. **Fixed after
+   the pilot** (Ops repo, branch `failure-reason`, 3 tests): a failed run now says why, e.g. "the shop
+   refused the refund (HTTP 409: order is refunded)". GovernedDesk needed no change: it already copies
+   and shows that field. Checked live (ops-api 7a490cc): the same order approved twice with "Approve
+   anyway", the second request shows that reason.
 3. **Order numbers.** A message without an order number goes to a policy answer, not to the Ops
    agent ("My laptop arrived broken" was answered from policy). The guide's messages name the order.
 4. **A retrieval gap (found while checking e01).** Asked on its own, "How many days does a customer

@@ -575,6 +575,6 @@ Short notes on why things are the way they are. Newest at the bottom.
   a minute or two) cannot be told apart from good drafts. A duplicate request for the same order
   paused twice and was approved twice (the shop's 409 stopped the second refund, not our code):
   fixed after the pilot, the API now refuses a second action on an order unless the approver
-  confirms ("Approve anyway"); no lock for two approvals in the same second. Not fixed: a failed run
-  shows no reason; messages without an order number get a policy answer;
+  confirms ("Approve anyway"); no lock for two approvals in the same second. A failed run showed no
+  reason: fixed after the pilot, the Ops agent now says why (e.g. the shop's 409). Not fixed: messages without an order number get a policy answer;
   `/ask` misses POL-002 for "how many days to ask for a refund".
