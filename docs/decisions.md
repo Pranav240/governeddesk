@@ -591,3 +591,10 @@ Short notes on why things are the way they are. Newest at the bottom.
   with a reason if the order no longer allows it. Chosen over a database lock because the Ops API
   runs as one instance; a second instance would need one.
 - **Weak points:** small builder-written sets, one run each; the lock is in-process only.
+- **Item categories (second round):** `/ask` may place a product in a category the sources name when
+  the fit is obvious and must say which; otherwise it refuses as before. Item questions test 3/5 ->
+  5/5; questions with no fitting category still refused (3/3); week 4 dev unchanged. Not applied to
+  the Assist agent's prompt (not measured there).
+- **Lesson:** a deploy check must look at the revision serving traffic, not the configured image: one
+  "live miss" was the old revision.
+

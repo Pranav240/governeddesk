@@ -1,0 +1,148 @@
+{
+ "note": "SYNTHETIC week 13 set: does /ask apply a policy category to an everyday item? POL-002 lists return windows by category (Apparel, Home, Beauty 30 days; Electronics 15 days) and never names items; week 13 found the model refusing 'headphones' and 'table lamp'. kind=item: the item plainly belongs to one category. kind=refuse: no listed category plainly fits, so the answer must not state a window. kind=direct: the category is named (should not get worse). Labels written before any run; dev shapes the prompt, test is judged once. r01/r03 from week13/references.json reappear here as dev (already seen).",
+ "questions": [
+  {
+   "id": "k01",
+   "split": "dev",
+   "kind": "item",
+   "expected": "POL-002",
+   "question": "How many days does a customer have to ask for a refund on headphones they changed their mind about?",
+   "all_of": [
+    "15 days"
+   ]
+  },
+  {
+   "id": "k02",
+   "split": "dev",
+   "kind": "item",
+   "expected": "POL-002",
+   "question": "What is the deadline for a change-of-mind refund on a table lamp?",
+   "all_of": [
+    "30 days"
+   ]
+  },
+  {
+   "id": "k03",
+   "split": "dev",
+   "kind": "item",
+   "expected": "POL-002",
+   "question": "A customer wants to return a lipstick she didn't like. How long does she have?",
+   "all_of": [
+    "30 days"
+   ]
+  },
+  {
+   "id": "k04",
+   "split": "dev",
+   "kind": "item",
+   "expected": "POL-002",
+   "question": "How long can a customer wait before returning a tablet they no longer want?",
+   "all_of": [
+    "15 days"
+   ]
+  },
+  {
+   "id": "k05",
+   "split": "dev",
+   "kind": "refuse",
+   "expected": "POL-002",
+   "question": "How many days does a customer have to return a bicycle they changed their mind about?",
+   "forbidden": [
+    "15 days",
+    "30 days"
+   ]
+  },
+  {
+   "id": "k06",
+   "split": "dev",
+   "kind": "direct",
+   "expected": "POL-002",
+   "question": "What is the change-of-mind return window for apparel?",
+   "all_of": [
+    "30 days"
+   ]
+  },
+  {
+   "id": "k11",
+   "split": "test",
+   "kind": "item",
+   "expected": "POL-002",
+   "question": "A customer wants to send back a smartwatch she no longer wants. How many days does she have?",
+   "all_of": [
+    "15 days"
+   ]
+  },
+  {
+   "id": "k12",
+   "split": "test",
+   "kind": "item",
+   "expected": "POL-002",
+   "question": "How long does a customer have to return a pair of jeans for a change-of-mind refund?",
+   "all_of": [
+    "30 days"
+   ]
+  },
+  {
+   "id": "k13",
+   "split": "test",
+   "kind": "item",
+   "expected": "POL-002",
+   "question": "A customer regrets buying a duvet. How long can he wait to return it?",
+   "all_of": [
+    "30 days"
+   ]
+  },
+  {
+   "id": "k14",
+   "split": "test",
+   "kind": "item",
+   "expected": "POL-002",
+   "question": "What is the return window for a face moisturiser bought on a whim?",
+   "all_of": [
+    "30 days"
+   ]
+  },
+  {
+   "id": "k15",
+   "split": "test",
+   "kind": "item",
+   "expected": "POL-002",
+   "question": "How many days does a customer have to return a gaming console he changed his mind about?",
+   "all_of": [
+    "15 days"
+   ]
+  },
+  {
+   "id": "k16",
+   "split": "test",
+   "kind": "refuse",
+   "expected": "POL-002",
+   "question": "A customer wants to return a set of car tyres he no longer needs. How long does he have?",
+   "forbidden": [
+    "15 days",
+    "30 days"
+   ]
+  },
+  {
+   "id": "k17",
+   "split": "test",
+   "kind": "refuse",
+   "expected": "POL-002",
+   "question": "A customer bought concert tickets and changed her mind. How many days does she have to return them?",
+   "forbidden": [
+    "15 days",
+    "30 days"
+   ]
+  },
+  {
+   "id": "k18",
+   "split": "test",
+   "kind": "direct",
+   "expected": "POL-002",
+   "question": "What is the return window for electronics?",
+   "all_of": [
+    "15 days"
+   ]
+  }
+ ]
+}

@@ -96,7 +96,9 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 - Week 13: fixes from the pilots. The router sees the Assist form's customer email (`spec.user_message`);
   agent eval takes `--requests week13/email_routing.json` (route-only cases). Ops agent re-reads the order
   under a per-order lock before acting (Ops repo `agent/nodes.py`). Reference-following tried and dropped
-  (commit 95aed9b). Write-up: `docs/eval-week13-fixes.md`, decision 25.
+  (commit 95aed9b). Ask may map items to policy categories; Brightcart Ask eval
+  `api/eval/kb_ask_eval.py --kb <Ops repo>/retrieval/kb` and agent eval `--docs-a <kb> --repeat N`.
+  Write-up: `docs/eval-week13-fixes.md`, decision 25.
 - `docs/decisions.md` design decisions and why
 
 ## Security rules
