@@ -21,9 +21,8 @@ Model cost of all evals: about $0.05.
   POL-002 for all of them), so the set tested the wrong thing; what it showed instead is a different
   gap, kept open: the model refuses "headphones" or "table lamp" because the policy lists categories
   (Electronics, Home) and the prompt forbids guessing.
-- The order lock is in-process: right while the Ops API runs as one instance (Cloud Run max 1), not
-  across instances (that would need a database lock). The re-check only knows refund and status
-  rules; the shop's own checks stay the last line.
+- The order lock was in-process at first; round 3 moved it into the database (below). The re-check
+  only knows refund and status rules; the shop's own checks stay the last line.
 
 ## Second round (after the merge)
 
@@ -39,3 +38,15 @@ Reports: `docs/eval-week13-brightcart-dev-before.md`, `docs/eval-week13-categori
 Weak points: category sets are 14 questions written by the builder, one run each. The Assist agent's
 own prompt did not get the category rule (not measured there). The helm limit guards one suspect;
 the hang may be something else.
+
+## Third round: the three open items
+
+| Item | Change | Measured |
+|---|---|---|
+| Order lock held only inside one process | Ops agent: a Postgres transaction advisory lock per order (`agent/order_lock.py`), shared by every API instance and worker; released when the transaction ends, also if the process dies. Transaction level so it works through Neon's pooler. Tests keep the in-process lock | 3 Postgres tests (same order waits, different orders run in parallel, released after an error): pass in CI (Postgres service, 1 + 24 runs) and against the live Neon database. Deployed: ops-api revision 00014, image 7704365 |
+| CI test hang, cause unknown | Tried to reproduce: the test job 12 times in parallel, twice (temporary branch, deleted). CI now writes failures and a hung test's stack as annotations, which can be read without signing in | 24/24 jobs passed in about 1 minute, no hang. Not reproduced, so the cause is still unknown; if it comes back, the annotation shows the stuck stack |
+| No real preference pairs | Exporter fix: an edit that kept the draft reply is a good label, not a pair with chosen == rejected; first exporter tests (3). Exported the demo company | 9 real decisions -> 0 pairs, 9 good labels, 0 bad. Real tuning needs approvers who edit or reject; that needs people, so it stays open |
+
+Weak points: the live double-approval test was not re-run on revision 00014 (the daily spend cap
+was reached; not raised). The lock itself was tested against the same Neon database. 24 clean CI
+runs do not prove the hang is gone: it was rare before.

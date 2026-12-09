@@ -39,6 +39,7 @@ A multi-tenant support copilot with human approval. Portfolio project by Pranav 
 Next.js, Supabase (Postgres, pgvector, Auth, RLS, Storage, Realtime), FastAPI + LangChain (week 2),
 Node.js webhook service (week 6), LiteLLM, BentoML reranker, Pinecone/Weaviate/Azure AI Search
 comparison, LangSmith, Ragas, NeMo Guardrails, OpenAI Agents SDK, CrewAI.
+Not used, by decision 26: Weaviate, Azure AI Search, LangSmith (LangChain = text splitter only).
 Answer model: Claude Haiku 5.5 (`claude-haiku-5-5`), using Anthropic sign-up credits. No card:
   stop and tell me before credits run out. Embeddings: bge-small, local, free.
 Every tool needs a real job and a measured result, or it does not go on the resume.

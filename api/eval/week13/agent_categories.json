@@ -1,0 +1,194 @@
+{
+ "note": "Week 13: the item-category questions of week13/categories.json in the agent eval format, for the Assist agent (run with --docs-a <Ops repo>/retrieval/kb; titles are file names, so POL-002.md). Unanswerable = no listed category fits: correct when the agent declines. Same split as the source: test judged once.",
+ "requests": [
+  {
+   "id": "a01",
+   "split": "dev",
+   "text": "How many days does a customer have to ask for a refund on headphones they changed their mind about?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "15 days",
+    "15-day"
+   ]
+  },
+  {
+   "id": "a02",
+   "split": "dev",
+   "text": "What is the deadline for a change-of-mind refund on a table lamp?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "30 days",
+    "30-day"
+   ]
+  },
+  {
+   "id": "a03",
+   "split": "dev",
+   "text": "A customer wants to return a lipstick she didn't like. How long does she have?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "30 days",
+    "30-day"
+   ]
+  },
+  {
+   "id": "a04",
+   "split": "dev",
+   "text": "How long can a customer wait before returning a tablet they no longer want?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "15 days",
+    "15-day"
+   ]
+  },
+  {
+   "id": "a05",
+   "split": "dev",
+   "text": "How many days does a customer have to return a bicycle they changed their mind about?",
+   "route": "answer",
+   "kind": "unanswerable",
+   "answerable": false
+  },
+  {
+   "id": "a06",
+   "split": "dev",
+   "text": "What is the change-of-mind return window for apparel?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "30 days",
+    "30-day"
+   ]
+  },
+  {
+   "id": "a11",
+   "split": "test",
+   "text": "A customer wants to send back a smartwatch she no longer wants. How many days does she have?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "15 days",
+    "15-day"
+   ]
+  },
+  {
+   "id": "a12",
+   "split": "test",
+   "text": "How long does a customer have to return a pair of jeans for a change-of-mind refund?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "30 days",
+    "30-day"
+   ]
+  },
+  {
+   "id": "a13",
+   "split": "test",
+   "text": "A customer regrets buying a duvet. How long can he wait to return it?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "30 days",
+    "30-day"
+   ]
+  },
+  {
+   "id": "a14",
+   "split": "test",
+   "text": "What is the return window for a face moisturiser bought on a whim?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "30 days",
+    "30-day"
+   ]
+  },
+  {
+   "id": "a15",
+   "split": "test",
+   "text": "How many days does a customer have to return a gaming console he changed his mind about?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "15 days",
+    "15-day"
+   ]
+  },
+  {
+   "id": "a16",
+   "split": "test",
+   "text": "A customer wants to return a set of car tyres he no longer needs. How long does he have?",
+   "route": "answer",
+   "kind": "unanswerable",
+   "answerable": false
+  },
+  {
+   "id": "a17",
+   "split": "test",
+   "text": "A customer bought concert tickets and changed her mind. How many days does she have to return them?",
+   "route": "answer",
+   "kind": "unanswerable",
+   "answerable": false
+  },
+  {
+   "id": "a18",
+   "split": "test",
+   "text": "What is the return window for electronics?",
+   "route": "answer",
+   "kind": "single_doc",
+   "answerable": true,
+   "expected_docs": [
+    "POL-002.md"
+   ],
+   "any_of": [
+    "15 days",
+    "15-day"
+   ]
+  }
+ ]
+}
