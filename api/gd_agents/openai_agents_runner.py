@@ -17,7 +17,8 @@ import litellm  # noqa: E402
 from agents import Agent, ModelSettings, Runner, function_tool, set_tracing_disabled  # noqa: E402
 from agents.extensions.models.litellm_model import LitellmModel  # noqa: E402
 
-from gd_agents.spec import INSTRUCTIONS, MAX_SEARCHES, SEARCH_TOOL_DESCRIPTION, AgentResult, PolicySearch  # noqa: E402
+from gd_agents.spec import (  # noqa: E402
+    INSTRUCTIONS, MAX_SEARCHES, SEARCH_TOOL_DESCRIPTION, AgentResult, PolicySearch, user_message)
 
 set_tracing_disabled(True)
 litellm.telemetry = False
@@ -41,7 +42,7 @@ def run_one(req: dict, cfg: dict) -> dict:
     started = time.perf_counter()
     result, error, usage = None, None, None
     try:
-        res = Runner.run_sync(agent, req["text"], max_turns=MAX_SEARCHES + 2)
+        res = Runner.run_sync(agent, user_message(req), max_turns=MAX_SEARCHES + 2)
         result = res.final_output
         usage = res.context_wrapper.usage
     except Exception as e:  # graded as wrong, the run goes on

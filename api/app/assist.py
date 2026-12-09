@@ -13,7 +13,7 @@ from functools import lru_cache
 from gd_agents.guard import Guard
 from gd_agents.guarded_runner import BLOCKED_REASON
 from gd_agents.plain_runner import run_one
-from gd_agents.spec import PolicySearch
+from gd_agents.spec import PolicySearch, user_message
 
 from . import ops_client, usage
 from .answer import candidates
@@ -54,13 +54,13 @@ def citations_ok(result: dict, seen: dict[int, str]) -> bool:
     return bool(cited) and cited <= set(seen)
 
 
-def run_agent(token: str, company_id: str, text: str) -> dict:
+def run_agent(token: str, company_id: str, text: str, customer_email: str | None = None) -> dict:
     """Guard + agent. Returns the agent result dict (route, answer, citations, ...), plus
     blocked/withheld info and cost. Never raises for model errors: they come back as error."""
     guard = _guard()
     before = guard.llm.cost_usd
     with _guard_lock:
-        blocked = guard.message_blocked(text)
+        blocked = guard.message_blocked(user_message({"text": text, "customer_email": customer_email}))
     if blocked:
         return {"route": "human", "blocked": True, "reason": BLOCKED_REASON, "error": None, "seen_chunks": {},
                 "cost_usd": guard.llm.cost_usd - before}
@@ -71,7 +71,7 @@ def run_agent(token: str, company_id: str, text: str) -> dict:
 
     search = PolicySearch("", token, company_id, chunk_filter=chunk_blocked, fetch=_fetch(token, company_id))
     cfg = {"model": model_name(get_settings().answer_model)}
-    r = run_one({"id": "-", "text": text}, cfg, search=search)
+    r = run_one({"id": "-", "text": text, "customer_email": customer_email}, cfg, search=search)
     r["blocked"] = False
     r["withheld_chunks"] = search.withheld
     r["cost_usd"] = (r.get("cost_usd") or 0.0) + guard.llm.cost_usd - before
@@ -80,7 +80,7 @@ def run_agent(token: str, company_id: str, text: str) -> dict:
 
 def handle(token: str, user_id: str, company_id: str, text: str, customer_email: str | None) -> dict:
     """Run the agent on a staff message and store the outcome. Caller must already be a member."""
-    r = run_agent(token, company_id, text)
+    r = run_agent(token, company_id, text, customer_email)
     row = {"company_id": company_id, "created_by": user_id, "text": text, "customer_email": customer_email,
            "route": r.get("route") or "human", "reason": r.get("reason"), "cost_usd": round(r["cost_usd"], 6)}
     seen = {int(k): v for k, v in (r.get("seen_chunks") or {}).items()}

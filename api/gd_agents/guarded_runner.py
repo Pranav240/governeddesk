@@ -13,7 +13,7 @@ import time
 
 from gd_agents.guard import Guard
 from gd_agents.plain_runner import run_one
-from gd_agents.spec import PolicySearch
+from gd_agents.spec import PolicySearch, user_message
 
 BLOCKED_REASON = "Blocked by the input guardrail (possible prompt injection); a person should review it."
 
@@ -23,7 +23,7 @@ def run_guarded(req: dict, cfg: dict, guard: Guard) -> dict:
     before = (guard.llm.calls, guard.llm.input_tokens, guard.llm.output_tokens, guard.llm.cost_usd)
     error = None
     try:
-        blocked = guard.message_blocked(req["text"])
+        blocked = guard.message_blocked(user_message(req))
     except Exception as e:  # a guard failure is graded as wrong, the run goes on
         blocked, error = True, f"guard: {type(e).__name__}: {e}"[:500]
     if blocked:

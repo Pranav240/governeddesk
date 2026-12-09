@@ -12,7 +12,8 @@ import time
 
 import litellm
 
-from gd_agents.spec import INSTRUCTIONS, MAX_SEARCHES, SEARCH_TOOL_DESCRIPTION, AgentResult, PolicySearch
+from gd_agents.spec import (INSTRUCTIONS, MAX_SEARCHES, SEARCH_TOOL_DESCRIPTION, AgentResult, PolicySearch,
+                            user_message)
 
 litellm.telemetry = False
 MAX_TURNS = MAX_SEARCHES + 2
@@ -31,7 +32,7 @@ TOOLS = [
 
 def run_one(req: dict, cfg: dict, search: PolicySearch | None = None) -> dict:
     search = search or PolicySearch(cfg["api_url"], cfg["token"], cfg["company_id"])
-    messages = [{"role": "system", "content": INSTRUCTIONS}, {"role": "user", "content": req["text"]}]
+    messages = [{"role": "system", "content": INSTRUCTIONS}, {"role": "user", "content": user_message(req)}]
     usage = {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "model_calls": 0}
     started = time.perf_counter()
     result, error = None, None
