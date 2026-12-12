@@ -1,9 +1,10 @@
 // GovernedDesk: Row Level Security test against your real Supabase project.
 // Run from the repo root:  npm run test:rls
-// Creates 5 throwaway users and up to 6 companies, runs 52 checks, then deletes everything.
+// Creates 6 throwaway users and up to 6 companies, runs 66 checks, then deletes everything.
 
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const PUB = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -20,8 +21,12 @@ const run = Date.now();
 const created = { users: [], companies: [], files: [] };
 let passed = 0;
 let failed = 0;
+const results = []; // saved with --out <file>
+const outIdx = process.argv.indexOf('--out');
+const OUT = outIdx > 0 ? process.argv[outIdx + 1] : null;
 
 function check(name, ok, detail = '') {
+  results.push({ name, ok: !!ok });
   if (ok) { passed++; console.log(`PASS  ${name}`); }
   else { failed++; console.log(`FAIL  ${name}  ${detail}`); }
 }
@@ -29,16 +34,19 @@ function check(name, ok, detail = '') {
 const none = (res) => !res.error && (res.data?.length ?? 0) === 0; // allowed query, zero rows
 const txt = (s) => new Blob([s], { type: 'text/plain' });
 
-async function makeUser(tag) {
+// google: marks the account as created by Google sign-in (app_metadata.provider), the same field the
+// database reads. A real Google round trip cannot be scripted; the token's claims are what RLS sees.
+async function makeUser(tag, { google = false } = {}) {
   const email = `rls-${tag}-${run}@example.com`;
   const password = randomUUID();
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const extra = google ? { app_metadata: { provider: 'google', providers: ['google'] } } : {};
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, ...extra });
   if (error) throw new Error(`createUser ${tag}: ${error.message}`);
   created.users.push(data.user.id);
   const client = createClient(SUPABASE_URL, PUB, opts);
   const { error: e2 } = await client.auth.signInWithPassword({ email, password });
   if (e2) throw new Error(`signIn ${tag}: ${e2.message}`);
-  return { id: data.user.id, client };
+  return { id: data.user.id, email, client };
 }
 
 try {
@@ -290,6 +298,64 @@ try {
   check('52 In a normal company, admin A still reads a request made by agent C', r52.data?.length === 1,
     JSON.stringify(r52.data ?? r52.error));
 
+  // ---- upgrade phase 4: Google users get in only by invite (D6) ----
+  const g = await makeUser('g', { google: true }); // Google user with no company
+  const r53 = await g.client.rpc('create_company', { company_name: `Google co ${run}` });
+  if (!r53.error && r53.data) created.companies.push(r53.data);
+  check('53 Google user with no invite cannot create a company', !!r53.error && /invite/.test(r53.error.message),
+    JSON.stringify(r53.error ?? r53.data));
+  const r54 = await g.client.rpc('join_demo_company', { cid: coDemo });
+  check('54 Google user with no invite cannot join the demo', !!r54.error && /invite/.test(r54.error.message));
+
+  // A invites G (typed in capitals: stored lowercase) and someone else (H, no account).
+  const invG = await a.client.rpc('create_invite', { cid: coA, invite_email: g.email.toUpperCase(), invite_role: 'approver' });
+  if (invG.error) throw new Error(`create_invite G: ${invG.error.message}`);
+  const invH = await a.client.rpc('create_invite', { cid: coA, invite_email: `rls-h-${run}@example.com`, invite_role: 'admin' });
+  if (invH.error) throw new Error(`create_invite H: ${invH.error.message}`);
+  const mine = await g.client.rpc('my_invites');
+  check('55 Google user sees only the invite for their own email, not the table',
+    !mine.error && mine.data?.length === 1 && mine.data[0].id === invG.data
+      && none(await g.client.from('invites').select('id')), JSON.stringify(mine.data ?? mine.error));
+  check('56 B cannot read A invites', none(await b.client.from('invites').select('id').eq('company_id', coA)));
+  const r57 = await c.client.rpc('create_invite', { cid: coA, invite_email: `rls-x-${run}@example.com`, invite_role: 'admin' });
+  check('57 Agent C cannot invite into own company (admins only)', !!r57.error);
+  const r58 = await b.client.rpc('create_invite', { cid: coA, invite_email: b.email, invite_role: 'admin' });
+  check('58 B cannot invite itself into company A', !!r58.error);
+  const r59 = await g.client.rpc('accept_invite', { invite_id: invH.data });
+  const gInA = async () => (await admin.from('memberships').select('role').eq('company_id', coA).eq('user_id', g.id)).data ?? [];
+  check("59 Google user cannot accept an invite for another email", !!r59.error && (await gInA()).length === 0);
+  const r60 = await g.client.rpc('accept_invite', { invite_id: invG.data });
+  const gRole = await gInA();
+  check('60 Google user accepts own invite and gets exactly the invited role',
+    !r60.error && r60.data === coA && gRole.length === 1 && gRole[0].role === 'approver', JSON.stringify(r60.error ?? gRole));
+  const r61 = await g.client.rpc('accept_invite', { invite_id: invG.data });
+  check('61 An invite cannot be used twice', !!r61.error && /already used/.test(r61.error.message));
+  const seedB = await admin.from('assist_requests').insert({
+    company_id: coB, created_by: b.id, text: 'B request', route: 'ops', status: 'ops_paused', ops_run_id: `rls-b-${run}`,
+  }).select('id').single();
+  if (seedB.error) throw new Error(`seed B request: ${seedB.error.message}`);
+  const gDocsA = await g.client.from('documents').select('id').eq('company_id', coA);
+  check('62 Invited Google user reads company A documents but not B documents',
+    (gDocsA.data?.length ?? 0) >= 1 && none(await g.client.from('documents').select('id').eq('company_id', coB)), JSON.stringify(gDocsA.data ?? gDocsA.error));
+  check('63 Invited Google user cannot read B agent requests or decisions',
+    none(await g.client.from('assist_requests').select('id').eq('company_id', coB))
+      && none(await g.client.from('decisions').select('id').eq('company_id', coB)));
+  // The API's cache check: it reads companies.doc_version as the user before any Redis key is built.
+  check("64 Invited Google user cannot read company B's doc_version (cache key input)",
+    none(await g.client.from('companies').select('doc_version').eq('id', coB)));
+  const expired = await admin.from('invites')
+    .insert({ company_id: coB, email: g.email, role: 'agent', expires_at: new Date(Date.now() - 60_000).toISOString() })
+    .select('id').single();
+  if (expired.error) throw new Error(`seed expired invite: ${expired.error.message}`);
+  const r65 = await g.client.rpc('accept_invite', { invite_id: expired.data.id });
+  const gInB = (await admin.from('memberships').select('role').eq('company_id', coB).eq('user_id', g.id)).data ?? [];
+  check('65 An expired invite cannot be accepted', !!r65.error && /expired/.test(r65.error.message) && gInB.length === 0);
+  const r66b = await b.client.from('invites').delete().eq('id', invH.data).select('id');
+  const hStill = await admin.from('invites').select('id').eq('id', invH.data);
+  const r66a = await a.client.from('invites').delete().eq('id', invH.data).select('id');
+  check('66 B cannot revoke A invites; admin A can',
+    (r66b.data?.length ?? 0) === 0 && hStill.data?.length === 1 && r66a.data?.length === 1, JSON.stringify(r66a.error));
+
   // ---- company limit: max 3 as admin (A already has 1) ----
   for (const n of [2, 3]) {
     const r = await a.client.rpc('create_company', { company_name: `Acme ${n} ${run}` });
@@ -307,5 +373,9 @@ try {
   if (created.companies.length) await admin.from('companies').delete().in('id', created.companies);
   for (const id of created.users) await admin.auth.admin.deleteUser(id);
   console.log(`\n${passed} passed, ${failed} failed`);
+  if (OUT) {
+    writeFileSync(OUT, JSON.stringify({ date: new Date().toISOString().slice(0, 10), passed, failed, checks: results }, null, 2) + '\n');
+    console.log(`saved ${OUT}`);
+  }
   process.exit(failed ? 1 : 0);
 }
