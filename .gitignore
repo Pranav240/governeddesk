@@ -12,3 +12,9 @@ api/eval/results/
 # Week 7: real decisions exported for tuning hold customer text
 tuning/data/real-*.jsonl
 tuning/governeddesk-tuning.zip
+
+# Playwright (web/e2e): login state of the throwaway user, reports
+web/e2e/.auth/
+web/e2e/.results/
+web/test-results/
+web/playwright-report/

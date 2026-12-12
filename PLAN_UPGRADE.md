@@ -95,7 +95,7 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
 | D4 | Phase 3 "cost saved" | Report retrieval cache as **$0 model cost saved** (embeddings are local) plus time saved | Caching retrieval does not skip the model call; an answer cache would, but changes behaviour |
 | D5 | Rate limit if Redis is down | **Fail open** (log a warning) | The Postgres caps still stop spend; failing closed would take the demo down with Redis |
 | D6 | New Google user with no company | **No access until invited** (as you said); needs a new invite feature (table + RPC + page) | Today memberships only come from `create_company()` or joining the demo |
-| D7 | Azure | **Skip** unless you have Azure for Students (no card, needs a verified college email) | The normal free account asks for a card |
+| D7 | Azure | **Do it** on the Azure free account (you add the card yourself; $200 credit, 30 days, $1 budget alert, never upgrade). Run **last** so the 30 days are not wasted | You said skipping Azure is not an option (2026-12-12). Image from GHCR (no $5/month registry), min replicas 0, delete the resource group after |
 | D8 | CI isolation tests | Run the RLS suite against a **local Supabase in GitHub Actions** (Supabase CLI) | No production writes and no secret key in CI |
 
 ### Phase 1: Tailwind (D2)
@@ -161,8 +161,9 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
 - **Pass:** at least 4 transcript isolation checks; README says plainly it is a design choice, not a need.
 
 ### Phase 7: Azure Container Apps (D7)
-- Skipped by default (card needed). If you have Azure for Students: same image, GitHub Actions with
-  OIDC, cold start and p50/p95 compared with Cloud Run on `/health` and `/search` (no model cost).
+- Azure free account (you sign up and add the card; I never type card details). Same image from GHCR,
+  min replicas 0, cold start and p50/p95 compared with Cloud Run on `/health` and `/search` (no model cost).
+  Resource group deleted right after; expected cost $0.
 
 ### Phase 8: Results and README
 - Results table from `results/*.json` only: baseline vs after for TTFT, latency, cache hit rate,
@@ -199,4 +200,5 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
 ## Status
 
 - [x] Phase 0: this plan, `results/baseline.json`, `api/eval/upgrade_baseline.py`, `api/eval/upgrade/queries.json`
-- [ ] Phases 1-8: waiting for "go"
+- [x] "go" given 2026-12-12 (D1-D8 accepted, D7 changed to: do Azure)
+- [ ] Phases 1-8
