@@ -1,24 +1,30 @@
 "use client";
 
-import { apiPost, type AskResult } from "@/lib/api";
+import { apiStream } from "@/lib/api";
 import { loadAskHistory, saveAskHistory, type AskEntry } from "@/lib/ask-history";
 import { Panel, Tip } from "@/components/page-header";
 import { AnswerView } from "@/components/ask/answer-view";
 import { HistoryList } from "@/components/ask/history-list";
 import { QuestionForm } from "@/components/ask/question-form";
 import { ResultTag } from "@/components/ask/result-tag";
+import { LiveAnswer } from "@/components/ask/live-answer";
 import { BookCheck, ShieldQuestion } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-// Ask page: question box, latest answer, older answers from this tab.
+// Ask page: question box, the answer as it streams (unverified), then the checked answer, and older
+// answers from this tab. Only finished answers are kept; a stream that breaks off keeps nothing.
 export function AskForm({ companyId, userId }: { companyId: string; userId: string }) {
   const [question, setQuestion] = useState("");
   const [history, setHistory] = useState<AskEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState<{ question: string; text: string } | null>(null);
+  const abort = useRef<AbortController | null>(null);
 
   // After mount only: sessionStorage does not exist on the server.
   useEffect(() => setHistory(loadAskHistory(userId, companyId)), [userId, companyId]);
+  // Leaving the page closes the stream, so the API stops the model.
+  useEffect(() => () => abort.current?.abort(), []);
 
   const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,14 +32,26 @@ export function AskForm({ companyId, userId }: { companyId: string; userId: stri
     if (q.length < 3) return setError("Type a question first.");
     setBusy(true);
     setError(null);
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    setLive({ question: q, text: "" });
     try {
-      const result = await apiPost<AskResult>("/ask", { company_id: companyId, question: q });
+      const result = await apiStream(
+        "/ask/stream",
+        { company_id: companyId, question: q },
+        (ev) => {
+          if (ev.event === "token") setLive((l) => (l ? { ...l, text: l.text + ev.data.text } : l));
+        },
+        ctrl.signal,
+      );
       const next = [{ question: q, result, at: Date.now() }, ...history];
       setHistory(next);
       saveAskHistory(userId, companyId, next);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      if (!(err instanceof DOMException && err.name === "AbortError"))
+        setError(err instanceof Error ? err.message : "Something went wrong.");
     }
+    setLive(null);
     setBusy(false);
   };
 
@@ -55,13 +73,19 @@ export function AskForm({ companyId, userId }: { companyId: string; userId: stri
         </div>
       </div>
 
-      {latest && (
-        <Panel title="Answer" marker={2} aside={<ResultTag result={latest.result} />}>
-          <AnswerView entry={latest} />
+      {live ? (
+        <Panel title="Answer" marker={2}>
+          <LiveAnswer question={live.question} text={live.text} />
         </Panel>
+      ) : (
+        latest && (
+          <Panel title="Answer" marker={2} aside={<ResultTag result={latest.result} />}>
+            <AnswerView entry={latest} />
+          </Panel>
+        )
       )}
 
-      <HistoryList entries={earlier} />
+      <HistoryList entries={live ? history : earlier} />
     </>
   );
 }

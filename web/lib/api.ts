@@ -3,27 +3,85 @@ import { createClient } from "@/lib/supabase/client";
 // FastAPI service (api/). Not a secret; defaults to the local dev server.
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-// POST to the API as the signed-in user. The API checks the token and runs queries under RLS.
-export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
+async function accessToken(): Promise<string> {
   const { data } = await createClient().auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("You are signed out. Log in again.");
+  return token;
+}
 
+async function send(path: string, body: unknown, extra: RequestInit = {}): Promise<Response> {
+  const token = await accessToken();
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      ...extra,
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
     throw new Error(`Cannot reach the API at ${API_URL}. Is it running?`);
   }
   if (!res.ok) {
     const detail = await res.json().then((j) => j.detail).catch(() => null);
     throw new Error(typeof detail === "string" ? detail : `API error ${res.status}`);
   }
-  return res.json() as Promise<T>;
+  return res;
+}
+
+// POST to the API as the signed-in user. The API checks the token and runs queries under RLS.
+export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
+  return (await send(path, body)).json() as Promise<T>;
+}
+
+export type StreamEvent =
+  | { event: "meta"; data: { sources: Source[]; retrieval: string } }
+  | { event: "token"; data: { text: string } }
+  | { event: "done"; data: AskResult };
+
+// POST and read Server-Sent Events (upgrade phase 2, /ask/stream). Resolves with the `done` result.
+// Text from `token` events is unverified until `done` says "verified" or "retracted".
+export async function apiStream(
+  path: string,
+  body: unknown,
+  onEvent: (e: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<AskResult> {
+  const res = await send(path, body, { signal });
+  if (!res.body) throw new Error("The API sent no answer stream.");
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  let result: AskResult | null = null;
+  for (;;) {
+    let chunk: ReadableStreamReadResult<string>;
+    try {
+      chunk = await reader.read();
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") throw err;
+      throw new Error("The answer stream broke off. Try again.");
+    }
+    if (chunk.done) break;
+    buf += chunk.value.replace(/\r\n/g, "\n");
+    let end: number;
+    while ((end = buf.indexOf("\n\n")) >= 0) {
+      const block = buf.slice(0, end);
+      buf = buf.slice(end + 2);
+      let event = "message";
+      const data: string[] = [];
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+      }
+      if (!data.length) continue;
+      const e = { event, data: JSON.parse(data.join("\n")) } as StreamEvent;
+      if (e.event === "done") result = e.data;
+      onEvent(e);
+    }
+  }
+  if (!result) throw new Error("The answer stream stopped before it finished. Try again.");
+  return result;
 }
 
 export type Source = {
@@ -51,6 +109,9 @@ export type AskResult = {
   } | null;
   retrieval?: "vector" | "hybrid" | "rerank" | "vector_fallback" | "hybrid_fallback";
   latency_ms: number;
+  // /ask/stream only: verified = passed the citation check; retracted = text was shown, then failed
+  // a check and was replaced by the refusal; refused = refused before any text was shown.
+  status?: "verified" | "retracted" | "refused";
 };
 
 // Week 6: a stored assistant request (table assist_requests; users can only read it).

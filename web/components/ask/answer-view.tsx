@@ -3,6 +3,7 @@ import { Notice } from "@/components/notice";
 import { Quote } from "lucide-react";
 import { REASONS } from "./reasons";
 import { SourceList } from "./source-list";
+import { CheckLabel } from "./check-label";
 
 // One question and its answer (or refusal), with only the sources the answer cites.
 export function AnswerView({ entry, hideQuestion }: { entry: AskEntry; hideQuestion?: boolean }) {
@@ -25,9 +26,19 @@ export function AnswerView({ entry, hideQuestion }: { entry: AskEntry; hideQuest
         }
       >
         {!result.refused && <Quote aria-hidden className="absolute left-5 top-6 size-5 text-primary" />}
+        {(result.status === "verified" || result.status === "retracted") && (
+          <div className="mb-3">
+            <CheckLabel status={result.status} />
+          </div>
+        )}
         <p className="whitespace-pre-wrap leading-relaxed text-heading">{result.answer}</p>
         {result.refused && result.reason && (
           <p className="mt-3 text-sm text-muted-foreground">{REASONS[result.reason] ?? result.reason}</p>
+        )}
+        {result.status === "retracted" && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            A draft was shown while it was written, then withdrawn because it failed this check.
+          </p>
         )}
       </div>
       {result.usage?.fallback && <Notice>Answered by the backup model. Check it against the sources.</Notice>}

@@ -202,4 +202,11 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
 - [x] Phase 0: this plan, `results/baseline.json`, `api/eval/upgrade_baseline.py`, `api/eval/upgrade/queries.json`
 - [x] "go" given 2026-12-12 (D1-D8 accepted, D7 changed to: do Azure)
 - [x] Phase 1: Playwright 8/8 before and after the split (`results/phase1_web.json`), build + lint + tsc clean, API 90/90, RLS 52/52, webhooks 12/12
-- [ ] Phases 2-8
+- [x] Phase 2 (`results/phase2_stream.json`, `results/phase2_web.json`), 1 run, $0.008:
+  - TTFT answered p50 **1,596 ms** (baseline 2,104; target 1,500: **FAIL**), p95 **3,356** (3,958; target 3,000: **FAIL**)
+  - total answered p50 1,949 (target 2,420: pass); same outcome 29/30 (pass); retracted 0/30 (pass)
+  - d18 (near miss, not answerable) changed refused -> answered: plain text has no explicit "answerable" field
+  - first byte p50 621 ms = membership + cap + retrieval before the model; so the model's first token is ~1 s
+  - d16 waited 21.8 s before the first byte (before the model): one Supabase/network stall, cause not proven
+  - API 108/108 (18 new), RLS 52/52, Playwright 11/11, webhooks 12/12
+- [ ] Phases 3-8
