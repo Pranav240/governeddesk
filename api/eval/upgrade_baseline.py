@@ -1,0 +1,207 @@
+"""Full-stack upgrade, Phase 0: baseline before any change.
+
+    uv run --env-file .env python -m eval.upgrade_baseline [--out ../results/baseline.json]
+
+Starts this API locally (uvicorn, in-process thread), creates 2 throwaway users and companies, uploads
+the week 4 docs, then asks the fixed 30-query set (eval/upgrade/queries.json) once each over real HTTP
+as company A. For each query it records:
+- ttft_ms: time from sending the request to the first byte of the response body. /ask does not stream
+  today, so this is the time to the whole answer; Phase 2 measures the same thing with streaming.
+- total_ms: time until the body is fully read.
+- cost_usd: the model cost the API reports (0 for gate-1 refusals, which never call the model).
+One warm-up question (not counted) runs first. Config matches the live API: vector search, no reranker.
+Also runs the API tests (pytest) and the RLS isolation suite (npm run test:rls) and records the counts.
+SYNTHETIC data only; deletes everything at the end. Costs about $0.07 (Claude Haiku).
+"""
+
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import pathlib
+import re
+import socket
+import statistics
+import subprocess
+import threading
+import time
+
+import httpx
+from supabase import create_client
+
+from eval.run_eval import OPTS, make_user, upload_docs
+
+HERE = pathlib.Path(__file__).parent
+REPO = HERE.parent.parent
+QUERIES = HERE / "upgrade" / "queries.json"
+DOCS = HERE / "week4" / "docs"
+WARMUP = "What is this policy about?"
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def start_server(port: int):
+    import uvicorn
+
+    from app.main import app
+
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    threading.Thread(target=server.run, daemon=True).start()
+    for _ in range(100):
+        try:
+            httpx.get(f"http://127.0.0.1:{port}/health", timeout=1)
+            return server
+        except httpx.HTTPError:
+            time.sleep(0.2)
+    raise RuntimeError("local API did not start")
+
+
+def timed_ask(base: str, token: str, company_id: str, question: str) -> dict:
+    started = time.perf_counter()
+    first = None
+    body = b""
+    with httpx.stream("POST", f"{base}/ask", headers={"Authorization": f"Bearer {token}"},
+                      json={"company_id": company_id, "question": question}, timeout=120) as r:
+        for chunk in r.iter_raw():
+            if first is None and chunk:
+                first = time.perf_counter()
+            body += chunk
+        status = r.status_code
+    done = time.perf_counter()
+    out = json.loads(body) if status == 200 else {"error": body.decode(errors="replace")[:300]}
+    return {
+        "status": status,
+        "ttft_ms": round(((first or done) - started) * 1000),
+        "total_ms": round((done - started) * 1000),
+        "refused": out.get("refused"),
+        "reason": out.get("reason"),
+        "cost_usd": ((out.get("usage") or {}).get("cost_usd")) or 0.0,
+        "server_latency_ms": out.get("latency_ms"),
+    }
+
+
+def pct(values: list[float], p: float) -> float:
+    """Nearest-rank percentile (no interpolation), so the value is one that was measured."""
+    vals = sorted(values)
+    k = max(1, math.ceil(p / 100 * len(vals)))
+    return vals[min(k, len(vals)) - 1]
+
+
+def summary(rows: list[dict], key: str) -> dict:
+    vals = [r[key] for r in rows]
+    return {"n": len(vals), "p50": pct(vals, 50), "p95": pct(vals, 95), "mean": round(statistics.mean(vals))}
+
+
+def run_tests() -> dict:
+    py = subprocess.run(["uv", "run", "pytest", "-q", "-p", "no:cacheprovider"], cwd=REPO / "api",
+                        capture_output=True, text=True, encoding="utf-8", errors="replace")
+    m = re.search(r"(\d+) passed(?:, (\d+) failed)?", py.stdout)
+    rls = subprocess.run("npm run test:rls", cwd=REPO, shell=True, capture_output=True, text=True,
+                         encoding="utf-8", errors="replace")
+    r = re.search(r"(\d+) passed, (\d+) failed", rls.stdout)
+    return {
+        "api_pytest": {"passed": int(m.group(1)) if m else None, "failed": int((m and m.group(2)) or 0) if m else None,
+                       "exit": py.returncode},
+        "rls_isolation": {"passed": int(r.group(1)) if r else None, "failed": int(r.group(2)) if r else None,
+                          "exit": rls.returncode},
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(REPO / "results" / "baseline.json"))
+    ap.add_argument("--skip-tests", action="store_true")
+    args = ap.parse_args()
+
+    # Same retrieval as the live API; this process only. The lifetime cap on the shared usage table is
+    # already used up by the demo, so this process gets its own: the baseline is a planned ~$0.07 spend.
+    os.environ["RERANK_URL"] = ""
+    os.environ["USER_DAILY_CALLS"] = "1000"
+    os.environ["TOTAL_BUDGET_USD"] = os.environ.get("BASELINE_TOTAL_BUDGET_USD", "2.50")
+    from app.config import BUCKET, get_settings
+
+    get_settings.cache_clear()
+    s = get_settings()
+    qset = json.loads(QUERIES.read_text(encoding="utf-8"))
+    by_id = {q["id"]: q for q in json.loads((DOCS.parent / "questions.json").read_text(encoding="utf-8"))["questions"]}
+    questions = [by_id[i] for i in qset["ids"]]
+
+    admin = create_client(s.supabase_url, s.secret_key, OPTS)
+    created = {"users": [], "companies": [], "files": []}
+    run = int(time.time())
+    port = free_port()
+    base = f"http://127.0.0.1:{port}"
+    start_server(port)
+    rows = []
+    try:
+        a = make_user(admin, s, "base-a", run, created)
+        b = make_user(admin, s, "base-b", run, created)
+        co_a = a["client"].rpc("create_company", {"company_name": f"Northwind Outfitters {run}"}).execute().data
+        co_b = b["client"].rpc("create_company", {"company_name": f"Beta Bikes {run}"}).execute().data
+        created["companies"] += [co_a, co_b]
+        docs_a = upload_docs(a, co_a, DOCS / "company_a", BUCKET, created)
+        docs_b = upload_docs(b, co_b, DOCS / "company_b", BUCKET, created)
+        for doc_id in {**docs_a, **docs_b}:
+            owner = a if doc_id in docs_a else b
+            r = httpx.post(f"{base}/ingest/{doc_id}", headers={"Authorization": f"Bearer {owner['token']}"}, timeout=300)
+            assert r.status_code == 200, f"ingest failed: {r.status_code} {r.text[:200]}"
+
+        timed_ask(base, a["token"], co_a, WARMUP)  # not counted: first request warms caches
+        for q in questions:
+            res = timed_ask(base, a["token"], co_a, q["question"])
+            res |= {"id": q["id"], "split": q["split"], "kind": q["kind"], "answerable": q["answerable"]}
+            rows.append(res)
+            print(f"{q['id']:>6} {res['status']} ttft {res['ttft_ms']:>5} ms  total {res['total_ms']:>5} ms  "
+                  f"{'refused ' + str(res['reason']) if res['refused'] else 'answered'}  ${res['cost_usd']}", flush=True)
+    finally:
+        if created["files"]:
+            admin.storage.from_(BUCKET).remove(created["files"])
+        if created["companies"]:
+            admin.table("companies").delete().in_("id", created["companies"]).execute()
+        for uid in created["users"]:
+            admin.auth.admin.delete_user(uid)
+
+    ok = [r for r in rows if r["status"] == 200]
+    answered = [r for r in ok if not r["refused"]]
+    called_model = [r for r in ok if r["cost_usd"] > 0]
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    report = {
+        "what": "Phase 0 baseline, before any upgrade change",
+        "date_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
+        "commit": commit,
+        "where": "API on this laptop (uvicorn), Supabase in the cloud, Claude Haiku via Anthropic; 1 run per query",
+        "config": {"answer_model": s.answer_model, "search_mode": s.search_mode, "reranker": "off",
+                   "top_k": s.top_k, "refuse_below": s.refuse_below, "streaming": False},
+        "query_set": {"file": "api/eval/upgrade/queries.json", "n": len(questions),
+                      "answerable": sum(q["answerable"] for q in questions)},
+        "errors": len(rows) - len(ok),
+        "answered": len(answered),
+        "refused": {k: sum(1 for r in ok if r["refused"] and r["reason"] == k)
+                    for k in sorted({r["reason"] for r in ok if r["refused"]})},
+        "ttft_ms_all": summary(ok, "ttft_ms"),
+        "total_ms_all": summary(ok, "total_ms"),
+        "ttft_ms_answered": summary(answered, "ttft_ms") if answered else None,
+        "total_ms_answered": summary(answered, "total_ms") if answered else None,
+        "cost_usd": {
+            "total": round(sum(r["cost_usd"] for r in ok), 6),
+            "per_query_all": round(sum(r["cost_usd"] for r in ok) / max(1, len(ok)), 6),
+            "per_model_call": round(sum(r["cost_usd"] for r in called_model) / max(1, len(called_model)), 6),
+            "model_calls": len(called_model),
+        },
+        "tests": None if args.skip_tests else run_tests(),
+        "queries": rows,
+    }
+    out = pathlib.Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps({k: report[k] for k in ("answered", "refused", "ttft_ms_all", "total_ms_all", "cost_usd", "tests")}, indent=2))
+    print(f"wrote {out}")
+
+
+if __name__ == "__main__":
+    main()

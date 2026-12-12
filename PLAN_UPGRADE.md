@@ -1,0 +1,202 @@
+# GovernedDesk full-stack upgrade: plan
+
+Branch `feat/fullstack-upgrade` (from `main` e295c0c). Phase 0 written 2026-12-12.
+Every number below comes from `results/baseline.json` (script: `api/eval/upgrade_baseline.py`) or from
+a command shown next to it.
+
+## 1. Current state
+
+**Frontend** (`web/`)
+- Next.js 16.4.6, React 19, TypeScript. **Already styled with Tailwind** (3.4.1, `tailwind.config.ts`)
+  plus shadcn/ui parts (Radix, `class-variance-authority`). The chat page is `web/app/(app)/ask` +
+  `web/components/ask-form.tsx` (31 `className` uses, no CSS modules, no inline styles).
+- Answers are kept in the browser tab only (`web/lib/ask-history.ts`, decision 22). No server-side
+  chat transcripts exist today.
+- The browser calls Cloud Run directly (`NEXT_PUBLIC_API_URL`), so Vercel will not buffer a stream.
+- **No frontend tests exist** (no test files, no test script in `web/package.json`).
+
+**API** (`api/app/main.py`, FastAPI 0.165.0)
+- `GET /health`, `POST /ingest/{document_id}`, `POST /ask`, `POST /search`, `POST /assist`,
+  `POST /requests/{id}/refresh`, `POST /requests/{id}/decision`.
+- Usage caps before every model call (`app/usage.py` -> RPC `reserve_model_call`): calls per user per
+  day, spend per day (live $1.00), spend in total (live: code default $2.00, already reached).
+  The caps are **global env vars, not per company**.
+
+**LiteLLM** (1.108.10, `app/llm.py`)
+- One function, `complete_json()`: `litellm.completion(..., response_format=<Pydantic schema>,
+  max_tokens=4000, timeout=...)`, no streaming. Tries `ANSWER_MODEL` (Claude Haiku 5.5), then
+  `FALLBACK_MODEL` (Gemini on Vertex) on any error. Cost from `litellm.completion_cost`.
+  `check_prices()` refuses to start if a paid model has no price.
+
+**The three refusal gates** (`app/answer.py`, `answer_question`)
+
+| Gate | Checks | When |
+|---|---|---|
+| 1 weak match | best similarity of the top 5 chunks < `REFUSE_BELOW` (0.50; reranker off on live) | **before** the model; no model call |
+| 2 not in sources | the model's JSON field `answerable` is false | **after** generation |
+| 3 bad citations | every `[n]` inline and in `citations` must be 1..number of chunks sent, and at least one | **after** generation |
+
+Also after generation: refusal/content-filter finish, truncated or invalid JSON ->
+`model_output_incomplete`, all models down -> `model_unavailable`.
+
+**Approval flow** (`app/assist.py`, `ops_client.py`, `webhooks/`)
+- `/assist`: NeMo guard on the staff message -> plain LiteLLM router (policy answer or Ops action;
+  sees the form's customer email) -> for actions, a signed (HMAC) call to the Ops agent on Cloud Run.
+- The Ops agent pauses risky actions (refund > $500, low confidence); GovernedDesk stores the pending
+  action, the approvals page shows it (Supabase Realtime).
+- `/requests/{id}/decision`: approve / edit / reject. A second action on the same order needs
+  "approve anyway". The signed resume call runs the action; the Ops agent re-reads the order under a
+  per-order Postgres lock. Results come back as signed webhooks (`webhooks/`, stored in `webhook_events`).
+
+**Postgres schema** (Supabase, 10 migrations): `companies`, `memberships`, `documents`,
+`document_chunks` (`vector(384)`), `assist_requests`, `decisions`, `ops_links`, `webhook_events`,
+`model_usage`. RLS on all of them; companies only via `create_company()` (max 3 per admin).
+
+**Isolation suite**: `npm run test:rls` -> **52 passed, 0 failed** (your count is right).
+API tests: **90 passed**.
+
+**Deploy**: `api/Dockerfile` (python 3.11-slim + uv) -> Cloud Build -> Cloud Run `governeddesk-api`
+(asia-south1, max 1 instance, concurrency 8, timeout 120 s) by `.github/workflows/deploy-api.yml` on
+push to `main` (paths `api/**`), keyless (Workload Identity). That workflow runs the 90 offline API tests
+first. **No CI on pull requests**; the RLS suite and the webhook receiver's `npm test` never run in CI.
+Web on Vercel (production branch `main`).
+
+## 2. Baseline (before any change)
+
+`results/baseline.json`, 2026-12-12, commit e295c0c. API on this laptop, Supabase in the cloud, Claude
+Haiku 5.5, live retrieval settings (vector, top 5, reranker off, gate 1 at 0.50). Fixed set: 30 queries
+(`api/eval/upgrade/queries.json`: all 20 week 4 dev + first 10 week 4 test; 25 answerable). 1 run each,
+1 warm-up not counted.
+
+| Metric | All 30 | 24 answered |
+|---|---|---|
+| TTFT p50 / p95 | 2,064 / 3,958 ms | 2,104 / 3,958 ms |
+| Total p50 / p95 | 2,065 / 3,958 ms | 2,104 / 3,958 ms |
+| Cost per query | $0.000272 | |
+| Outcome | 24 answered, 6 refused (all gate 2) | |
+
+- TTFT = total today: `/ask` returns the whole answer at once.
+- Gate 1 refused **0 of 30**: even the far and cross-tenant questions reached the model (gate 2 refused them).
+- t02 (answerable) was refused by gate 2: a miss in the baseline, kept as is.
+- Whole run cost $0.008. Isolation 52/52, API tests 90/90.
+
+## 3. Phases, metrics and pass thresholds
+
+Budget for model spend across all phases: **$0.50** of your $3.70 Anthropic credit. I stop and tell
+you if a phase would go over. All latency runs use the same 30 queries and the same script settings.
+
+**Defaults I use when you say "go"** (say otherwise for any of them):
+
+| # | Decision | Default | Why |
+|---|---|---|---|
+| D1 | Phase 2 output format | Stream **plain text** with inline `[n]`; "not in sources" = the model replies exactly `NOT_IN_SOURCES` | Measured today: JSON streams in 8 chunks at the end (first token 1,903 of 2,048 ms); plain text first token 621-1,161 ms. Gates keep the same rules; only how gate 2 reads the model's "no" changes. Your rule says I must ask: this is the ask. |
+| D2 | Phase 1 scope | Tailwind is already in; add Playwright tests for the chat page first, then tidy the page into components | "Rebuild with Tailwind" has nothing to rebuild; tests make "no behaviour change" checkable |
+| D3 | Redis host | Docker Redis in GitHub Actions for tests; **Upstash free** (no card) for local and Cloud Run | No local Docker on this laptop (it powers off under load) |
+| D4 | Phase 3 "cost saved" | Report retrieval cache as **$0 model cost saved** (embeddings are local) plus time saved | Caching retrieval does not skip the model call; an answer cache would, but changes behaviour |
+| D5 | Rate limit if Redis is down | **Fail open** (log a warning) | The Postgres caps still stop spend; failing closed would take the demo down with Redis |
+| D6 | New Google user with no company | **No access until invited** (as you said); needs a new invite feature (table + RPC + page) | Today memberships only come from `create_company()` or joining the demo |
+| D7 | Azure | **Skip** unless you have Azure for Students (no card, needs a verified college email) | The normal free account asks for a card |
+| D8 | CI isolation tests | Run the RLS suite against a **local Supabase in GitHub Actions** (Supabase CLI) | No production writes and no secret key in CI |
+
+### Phase 1: Tailwind (D2)
+- Add Playwright (pinned) with mocked API responses (no model cost): answered, refused, error, history
+  kept on reload, citations shown.
+- Tidy `ask-form.tsx` into small Tailwind components; no new styling library, no behaviour change.
+- **Pass:** at least 6 Playwright tests pass before and after the change; `next build` and `eslint` clean;
+  same requests sent to the API (checked in the tests); API 90/90, RLS 52/52.
+
+### Phase 2: Streaming (SSE) (D1)
+- New `POST /ask/stream` (FastAPI `StreamingResponse`, `text/event-stream`), LiteLLM `stream=True`
+  with `stream_options={"include_usage": true}`. `/ask` stays for scripts and evals.
+- Gate 1 before the stream (no model call). Gate 2 and 3 on the complete text; while streaming the page
+  shows "unverified", then "verified" or replaces the text with the refusal and shows "retracted".
+- Fallback model only before the first token; a failure after it -> "retracted" (incomplete).
+- Client disconnect: stop reading the stream (closes the provider request), log it, save no answer;
+  the usage row still records the tokens spent, so the spend caps stay right.
+- `/ask` has no tool calls; `/assist` (the only path with actions) **does not stream** in this upgrade,
+  so no action can come from partial output. A test proves `/ask/stream` never calls the Ops client.
+- **Pass:** TTFT p50 (answered) **<= 1,500 ms** (baseline 2,104), p95 <= 3,000 ms; total p50 <= 2,420 ms
+  (baseline +15%); same answered/refused outcome as the baseline on >= 29 of 30; retraction rate reported
+  (target <= 2 of 30); disconnect test: generation stops, 0 answers saved, usage recorded;
+  API tests all pass, RLS 52/52. Spend: about $0.02.
+
+### Phase 3: Redis (D3, D4, D5)
+- Sliding-window limit per user: sorted set + one Lua script (atomic). 429 with `Retry-After`.
+  Limit: 10 asks per 60 s (configurable).
+- Retrieval cache: key `gd:ret:{company_id}:{doc_version}:{sha256(normalised query)}`, TTL 24 h.
+  `doc_version` is a new column on `companies`, bumped by a trigger on document insert/delete and on
+  ingest. The membership check runs **before** any cache read (the cache skips RLS, so this check is
+  what keeps tenants apart).
+- Redis down: no cache, no limit, warning logged, API answers.
+- **Pass:** new isolation checks (at least 5) all pass: B never gets A's cached result for an identical
+  query; a non-member gets 404 before the cache; upload and delete each change A's cache key;
+  keys always carry the company id. Replay set: **100 queries, 50 repeats (25 exact, 25 with case and
+  spacing changes) and 50 new**, stated in the results: hit rate **>= 45%** (50% is the ceiling);
+  retrieval time saved per hit reported; model cost saved reported as $0 (D4). 429 test: requests 11-15
+  in one window get 429 with `Retry-After` >= 1. Redis-down test: 200 and a logged warning.
+  RLS 52/52. Spend: about $0.03.
+
+### Phase 4: Google sign-in (D6)
+- You: create the Google OAuth client and turn on Google in Supabase. I give exact steps and URLs
+  (Supabase callback `https://<project-ref>.supabase.co/auth/v1/callback`; site URLs
+  `https://governeddesk.vercel.app` and `http://localhost:3000`; new web route `/auth/callback`).
+- Invites: `invites` table (company, email, role, expiry), RPC `accept_invite()`, admin page section.
+  A user with no company and no invite sees "ask your admin for an invite".
+- **Pass:** all 52 old checks + at least 6 new ones for OAuth users (cross-tenant documents, answers,
+  approvals, cache, invites cannot be read or accepted for another email). Spend: $0.
+
+### Phase 5: Stripe test mode
+- You: create the Stripe account (test mode, no card or bank needed) and put the **test** keys in `.env`.
+  Stripe CLI (free) forwards webhooks locally.
+- New: `companies.plan`, `plan_limits` (daily spend per company), `stripe_events` (event id primary key).
+  `reserve_model_call` gains a per-company daily cap (today it has none). `POST /billing/checkout`,
+  `POST /billing/webhook` (signature checked with the SDK, idempotent by event id).
+- **Pass:** invalid signature -> 400 and no change; same event twice -> one plan change; after a
+  downgrade the next call over the new cap -> 429; RLS 52/52 + checks that a member cannot change
+  their company's plan. Spend: $0.
+
+### Phase 6: MongoDB Atlas free (cut first if short)
+- You: create the free M0 cluster (no card). Transcripts as documents with `company_id` on every
+  document and in every query (a helper refuses a query without it).
+- **Pass:** at least 4 transcript isolation checks; README says plainly it is a design choice, not a need.
+
+### Phase 7: Azure Container Apps (D7)
+- Skipped by default (card needed). If you have Azure for Students: same image, GitHub Actions with
+  OIDC, cold start and p50/p95 compared with Cloud Run on `/health` and `/search` (no model cost).
+
+### Phase 8: Results and README
+- Results table from `results/*.json` only: baseline vs after for TTFT, latency, cache hit rate,
+  cost saved, 429 test, isolation counts (old and new), cold starts.
+- New PR workflow: API tests, webhook `npm test`, web build + lint + Playwright, RLS suite on a local
+  Supabase (D8). Demo GIF of streaming with the labels (recorded from the local app).
+
+## 4. Risks I see (not in your prompt)
+
+1. **Structured output vs streaming.** Gate 2 reads a JSON field today, and JSON streams at the end
+   (measured above). Real streaming means changing the output format (D1).
+2. **Answers are short** (about 40 output tokens). Most of the 2.1 s is waiting for the model's first
+   token and retrieval, so streaming will help TTFT less than it would for long answers.
+3. **The cache skips RLS.** Retrieval runs with the user's token today, so RLS protects it. A cache
+   read does not, so the membership check before it is the only guard. Cached chunks are policy text
+   stored at a third party (Upstash) unless Redis stays local.
+4. **Caps are global, not per company.** Stripe plans need a per-company cap inside
+   `reserve_model_call`, the function that guards spend. A bug there could stop the caps working.
+5. **No invite system.** "No access until invited" needs one; it is new access-control code.
+6. **No frontend tests and no PR CI.** "Existing tests pass" is empty for the web app today.
+7. **The live demo is at its $2.00 lifetime cap.** All measurements run locally (laptop network
+   latency, not Cloud Run's); cloud comparisons must use model-free endpoints.
+8. **One usage table for evals and the demo.** Every eval run adds to the live total (the baseline added
+   $0.008), and the app under-counts real spend (local evals, Ops CI): your balance went $4.32 -> $3.70
+   in 5 days.
+9. **Cloud Run concurrency 8, timeout 120 s, max 1 instance.** Open streams hold slots; 8 slow streams
+   block everyone else.
+10. **Atlas from Cloud Run** needs IP allowlist `0.0.0.0/0` (a fixed outgoing IP needs paid Cloud NAT);
+    security then rests on the database password only.
+11. **Disconnect vs "no half-saved records".** The tokens are spent even when the user leaves, so the
+    usage row must be written (otherwise the caps under-count); only the answer is not saved.
+12. **Version drift:** `eslint-config-next` 15.3.1 with Next 16.4.6; Tailwind 3 (v4 changes config).
+
+## Status
+
+- [x] Phase 0: this plan, `results/baseline.json`, `api/eval/upgrade_baseline.py`, `api/eval/upgrade/queries.json`
+- [ ] Phases 1-8: waiting for "go"
