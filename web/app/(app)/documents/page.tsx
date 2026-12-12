@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { BookOpen, FileText, ShieldCheck, Trash2 } from "lucide-react";
+import { BookOpen, FileText, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { getMyCompany } from "@/lib/company";
 import { UploadDocumentForm } from "@/components/upload-document-form";
 import { DeleteDocumentButton } from "@/components/delete-document-button";
@@ -8,6 +8,8 @@ import { ProcessDocumentButton } from "@/components/process-document-button";
 import { Loading, PageHeader, Panel, Tip } from "@/components/page-header";
 import { Notice } from "@/components/notice";
 import { StatusBadge } from "@/components/status-badge";
+import { InviteForm } from "@/components/invite-form";
+import { RevokeInviteButton } from "@/components/revoke-invite-button";
 
 type Doc = {
   id: string;
@@ -16,6 +18,8 @@ type Doc = {
   status: string;
   created_at: string;
 };
+
+type OpenInvite = { id: string; email: string; role: string; expires_at: string };
 
 async function Documents() {
   const { supabase, company } = await getMyCompany();
@@ -32,6 +36,18 @@ async function Documents() {
   const canUpload = company.role === "admin" || company.role === "agent";
   const canDelete = company.role === "admin";
   const ready = docs.filter((d) => d.status === "ready").length;
+
+  // Upgrade phase 4: open invites. RLS shows them to admins only, so others get an empty list.
+  const invites = canDelete
+    ? (((
+        await supabase
+          .from("invites")
+          .select("id, email, role, expires_at")
+          .eq("company_id", company.id)
+          .is("accepted_at", null)
+          .order("created_at", { ascending: false })
+      ).data ?? []) as OpenInvite[])
+    : [];
 
   return (
     <>
@@ -108,6 +124,34 @@ async function Documents() {
           </ul>
         )}
       </Panel>
+
+      {canDelete && !company.isDemo && (
+        <Panel title="Invite people" marker={<UserPlus className="size-4" aria-hidden />}>
+          <div className="grid gap-8 lg:grid-cols-[1fr_1fr]">
+            <InviteForm companyId={company.id} />
+            <div className="flex flex-col gap-3">
+              <p className="text-sm font-semibold text-heading">Open invites</p>
+              {invites.length === 0 && <p className="text-sm text-muted-foreground">None.</p>}
+              <ul className="flex flex-col gap-2">
+                {invites.map((i) => {
+                  const expired = new Date(i.expires_at) <= new Date();
+                  return (
+                    <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-background px-4 py-2 ring-1 ring-border/70">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-heading">{i.email}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {i.role}, {expired ? "expired" : `expires ${new Date(i.expires_at).toLocaleDateString()}`}
+                        </p>
+                      </div>
+                      <RevokeInviteButton id={i.id} email={i.email} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        </Panel>
+      )}
     </>
   );
 }
