@@ -209,4 +209,14 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
   - first byte p50 621 ms = membership + cap + retrieval before the model; so the model's first token is ~1 s
   - d16 waited 21.8 s before the first byte (before the model): one Supabase/network stall, cause not proven
   - API 108/108 (18 new), RLS 52/52, Playwright 11/11, webhooks 12/12
-- [ ] Phases 3-8
+- [x] Phase 3 (`results/phase3_cache.json`, `phase3_isolation.json`, `phase3_redis_down.json`), 1 run, $0.03:
+  - migration 20261212000000 (companies.doc_version + trigger) applied 2026-12-12 with your OK
+  - live isolation checks **11/11** (Upstash + Supabase); offline cache tests 16
+  - replay 100 (50 new, 25 exact, 25 case/spacing): hit rate **50%** (ceiling 50%; target 45%: pass), 0 hits on new
+    questions, 50/50 repeats same outcome; retrieval p50 196 ms miss vs 25 ms hit = **171 ms saved per hit**;
+    model cost saved **$0** (D4)
+  - 429 test: requests 1-10 200, 11-15 429 with Retry-After (pass)
+  - Redis down: 200 + warning (pass) but **8,784 ms** per ask (3 timeouts). Fix: skip Redis 30 s after an
+    error. After: 4,201 ms for the first ask, then 1,899 / 1,778 ms
+  - API 124/124, RLS 52/52, Playwright 11/11, webhooks 12/12
+- [ ] Phases 4-8

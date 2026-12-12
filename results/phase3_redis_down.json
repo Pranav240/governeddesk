@@ -1,0 +1,34 @@
+{
+  "what": "Phase 3: /ask with Redis unreachable, after the 30 s skip fix",
+  "date_utc": "2026-12-12T12:59:30+00:00",
+  "before_fix_first_ask_ms": 8784,
+  "asks": [
+    {
+      "n": 1,
+      "status": 200,
+      "cache": "miss",
+      "total_ms": 4201,
+      "retrieval_ms": 221,
+      "warnings": [
+        "rate limit skipped, Redis unavailable: TimeoutError (skipping Redis for 30 s)"
+      ]
+    },
+    {
+      "n": 2,
+      "status": 200,
+      "cache": "off",
+      "total_ms": 1899,
+      "retrieval_ms": 284,
+      "warnings": []
+    },
+    {
+      "n": 3,
+      "status": 200,
+      "cache": "off",
+      "total_ms": 1778,
+      "retrieval_ms": 257,
+      "warnings": []
+    }
+  ],
+  "pass": true
+}

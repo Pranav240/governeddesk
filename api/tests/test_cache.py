@@ -54,6 +54,7 @@ def api(monkeypatch):
     get_settings.cache_clear()
     r = fakeredis.FakeRedis()
     st = {"r": r, "retrieves": [], "member_checks": 0, "versions": {"cA": 3, "cB": 7}, "now": 1_000_000.0}
+    monkeypatch.setattr(cache, "_down_until", 0.0)
     monkeypatch.setattr(cache, "client", lambda: st["r"])
     monkeypatch.setattr(cache.time, "time", lambda: st["now"])
     monkeypatch.setattr(main, "user_id_from_token", lambda token: "u1" if token == "good" else None)
@@ -232,3 +233,43 @@ def test_redis_off_uses_one_membership_query_as_before(api, monkeypatch):
     monkeypatch.setattr(cache, "client", lambda: None)
     res = ask(client)
     assert res.status_code == 200 and res.json()["cache"] == "off" and st["member_checks"] == 0
+
+
+def test_after_a_redis_error_redis_is_skipped_for_a_while(api, monkeypatch, caplog):
+    """Only the first request after Redis fails pays the timeout; the next ones skip Redis."""
+    client, st = api
+    calls = []
+
+    class SlowDown:
+        def __getattr__(self, name):
+            def fail(*a, **k):
+                calls.append(name)
+                raise redis.TimeoutError("timeout")
+            return fail
+
+    monkeypatch.undo()  # back to the real cache.client(), then re-apply the fixture's fakes below
+    for k, v in {"SUPABASE_URL": "http://x", "SUPABASE_PUBLISHABLE_KEY": "p", "SUPABASE_SECRET_KEY": "s",
+                 "REDIS_URL": "redis://fake", "RERANK_URL": ""}.items():
+        monkeypatch.setenv(k, v)
+    get_settings.cache_clear()
+    monkeypatch.setattr(cache, "_client", None)
+    monkeypatch.setattr(cache, "_down_until", 0.0)
+    monkeypatch.setattr(cache.redis.Redis, "from_url", staticmethod(lambda url, **kw: SlowDown()))
+    monkeypatch.setattr(main, "user_id_from_token", lambda token: "u1")
+    monkeypatch.setattr(main, "user_client", lambda token: FakeQuery(st))
+    monkeypatch.setattr(main, "first_row", lambda res: res)
+    monkeypatch.setattr(assist, "role_in", lambda *a: "agent")
+    monkeypatch.setattr(usage, "reserve", lambda *a: 41)
+    monkeypatch.setattr(usage, "record", lambda *a: None)
+    monkeypatch.setattr(main, "retrieve", lambda t, c, q: (ROWS[c], "vector"))
+    monkeypatch.setattr(main, "answer_question", lambda t, c, q, retrieved=None: {"refused": False, "answer": "x"})
+
+    with caplog.at_level(logging.WARNING):
+        first = ask(client)
+    assert first.status_code == 200 and len(calls) == 1  # the rate check failed; nothing else tried Redis
+    second = ask(client)
+    assert second.status_code == 200 and second.json()["cache"] == "off" and len(calls) == 1
+    assert "skipping Redis for 30 s" in caplog.text
+    monkeypatch.setattr(cache, "_down_until", 0.0)  # 30 s later: Redis is tried again
+    ask(client)
+    assert len(calls) == 2

@@ -9,7 +9,8 @@ Tenant isolation (top priority):
   result from before a change is never read again.
 
 Redis down (or REDIS_URL empty): no limit, no cache, a warning in the log, the API still answers
-(decision D5: fail open; the Postgres spend caps in usage.py still hold).
+(decision D5: fail open; the Postgres spend caps in usage.py still hold). After an error Redis is
+skipped for 30 s, so only one request pays the timeout.
 """
 
 import hashlib
@@ -27,6 +28,16 @@ log = logging.getLogger(__name__)
 
 _client: redis.Redis | None = None
 _client_url: str | None = None
+# After a Redis error, skip Redis for this long: otherwise every request waits for the timeout up
+# to 3 times (rate limit, cache read, cache write). Measured before this: 8.8 s per ask with Redis down.
+SKIP_AFTER_ERROR_S = 30.0
+_down_until = 0.0
+
+
+def mark_down(e: Exception, what: str) -> None:
+    global _down_until
+    _down_until = time.monotonic() + SKIP_AFTER_ERROR_S
+    log.warning("%s skipped, Redis unavailable: %s (skipping Redis for %.0f s)", what, type(e).__name__, SKIP_AFTER_ERROR_S)
 
 # Sliding-window log: one sorted-set member per request, scored by time in ms. Atomic in Redis.
 # Returns {1, 0} if allowed, or {0, ms until the oldest request leaves the window}.
@@ -47,7 +58,7 @@ return {0, tonumber(oldest[2]) + window - now}
 def client() -> redis.Redis | None:
     global _client, _client_url
     url = get_settings().redis_url
-    if not url:
+    if not url or time.monotonic() < _down_until:
         return None
     if _client is None or _client_url != url:
         _client = redis.Redis.from_url(url, socket_timeout=2, socket_connect_timeout=2, health_check_interval=30)
@@ -101,7 +112,7 @@ def check_rate(company_id: str, user_id: str) -> None:
         allowed, wait_ms = r.eval(RATE_LUA, 1, key_rate(company_id, user_id), now_ms, s.rate_window_s * 1000,
                                   s.rate_limit, f"{now_ms}-{uuid.uuid4().hex[:8]}")
     except redis.RedisError as e:
-        log.warning("rate limit skipped, Redis unavailable: %s", type(e).__name__)
+        mark_down(e, "rate limit")
         return
     if not int(allowed):
         raise RateLimited(max(1, -(-int(wait_ms) // 1000)))  # ceil, at least 1 s
@@ -114,7 +125,7 @@ def get_retrieval(company_id: str, doc_version: int, question: str) -> tuple[lis
     try:
         raw = r.get(key_retrieval(company_id, doc_version, question))
     except redis.RedisError as e:
-        log.warning("cache read skipped, Redis unavailable: %s", type(e).__name__)
+        mark_down(e, "cache read")
         return None
     if not raw:
         return None
@@ -138,4 +149,4 @@ def put_retrieval(company_id: str, doc_version: int, question: str, rows: list[d
         r.set(key_retrieval(company_id, doc_version, question),
               json.dumps({"company_id": company_id, "mode": mode, "rows": rows}), ex=get_settings().cache_ttl_s)
     except redis.RedisError as e:
-        log.warning("cache write skipped, Redis unavailable: %s", type(e).__name__)
+        mark_down(e, "cache write")
