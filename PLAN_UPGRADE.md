@@ -201,4 +201,5 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
 
 - [x] Phase 0: this plan, `results/baseline.json`, `api/eval/upgrade_baseline.py`, `api/eval/upgrade/queries.json`
 - [x] "go" given 2026-12-12 (D1-D8 accepted, D7 changed to: do Azure)
-- [ ] Phases 1-8
+- [x] Phase 1: Playwright 8/8 before and after the split (`results/phase1_web.json`), build + lint + tsc clean, API 90/90, RLS 52/52, webhooks 12/12
+- [ ] Phases 2-8

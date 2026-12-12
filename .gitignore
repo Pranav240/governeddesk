@@ -18,3 +18,4 @@ web/e2e/.auth/
 web/e2e/.results/
 web/test-results/
 web/playwright-report/
+web/AGENTS.md
