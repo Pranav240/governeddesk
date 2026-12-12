@@ -1,0 +1,271 @@
+{
+  "date": "2026-12-12",
+  "passed": 66,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "01 A can upload to own company folder",
+      "ok": true
+    },
+    {
+      "name": "02 A can register a document in own company",
+      "ok": true
+    },
+    {
+      "name": "03 A sees exactly one company, its own",
+      "ok": true
+    },
+    {
+      "name": "04 B cannot see company A",
+      "ok": true
+    },
+    {
+      "name": "05 B cannot read A documents",
+      "ok": true
+    },
+    {
+      "name": "06 B cannot see A members",
+      "ok": true
+    },
+    {
+      "name": "07 B cannot download A file",
+      "ok": true
+    },
+    {
+      "name": "08 B cannot list A folder",
+      "ok": true
+    },
+    {
+      "name": "09 B cannot insert a document into company A",
+      "ok": true
+    },
+    {
+      "name": "10 B cannot upload into A folder",
+      "ok": true
+    },
+    {
+      "name": "11 B cannot add itself to company A",
+      "ok": true
+    },
+    {
+      "name": "12 A cannot point a document at a file in company B",
+      "ok": true
+    },
+    {
+      "name": "13 Direct insert into companies is blocked",
+      "ok": true
+    },
+    {
+      "name": "14 Users cannot write chunks directly",
+      "ok": true
+    },
+    {
+      "name": "15 Agent C can read company A documents",
+      "ok": true
+    },
+    {
+      "name": "16 Agent C cannot delete documents",
+      "ok": true
+    },
+    {
+      "name": "17 Document still exists after agent delete attempt",
+      "ok": true
+    },
+    {
+      "name": "18 Signed-out user reads no documents",
+      "ok": true
+    },
+    {
+      "name": "19 Signed-out user cannot create a company",
+      "ok": true
+    },
+    {
+      "name": "20 A can read own company chunks",
+      "ok": true
+    },
+    {
+      "name": "21 B cannot read A chunks",
+      "ok": true
+    },
+    {
+      "name": "22 B cannot rename company A",
+      "ok": true
+    },
+    {
+      "name": "23 B cannot edit A documents",
+      "ok": true
+    },
+    {
+      "name": "24 B cannot delete A documents",
+      "ok": true
+    },
+    {
+      "name": "25 B cannot delete A file",
+      "ok": true
+    },
+    {
+      "name": "26 Agent C cannot rename company A",
+      "ok": true
+    },
+    {
+      "name": "27 Agent C cannot delete A file",
+      "ok": true
+    },
+    {
+      "name": "29 A can read own agent requests",
+      "ok": true
+    },
+    {
+      "name": "30 B cannot read A agent requests",
+      "ok": true
+    },
+    {
+      "name": "31 A can read own decisions",
+      "ok": true
+    },
+    {
+      "name": "32 B cannot read A decisions",
+      "ok": true
+    },
+    {
+      "name": "33 Agent C can read company A requests",
+      "ok": true
+    },
+    {
+      "name": "34 A cannot insert an agent request directly",
+      "ok": true
+    },
+    {
+      "name": "35 A cannot change a request status directly",
+      "ok": true
+    },
+    {
+      "name": "36 A cannot insert a decision directly",
+      "ok": true
+    },
+    {
+      "name": "37 Admin A cannot link own company to an Ops tenant",
+      "ok": true
+    },
+    {
+      "name": "38 A cannot read the webhook event log",
+      "ok": true
+    },
+    {
+      "name": "39 B cannot delete A decisions",
+      "ok": true
+    },
+    {
+      "name": "40 Signed-out user reads no agent requests",
+      "ok": true
+    },
+    {
+      "name": "41 A cannot read the model usage log, even own rows",
+      "ok": true
+    },
+    {
+      "name": "42 A cannot reserve calls or delete usage rows directly",
+      "ok": true
+    },
+    {
+      "name": "43 A visitor cannot join a company that is not a demo",
+      "ok": true
+    },
+    {
+      "name": "44 A visitor joins the demo company as approver only",
+      "ok": true
+    },
+    {
+      "name": "45 Demo approver cannot add or delete demo documents",
+      "ok": true
+    },
+    {
+      "name": "46 Demo member reads demo documents but not company A",
+      "ok": true
+    },
+    {
+      "name": "47 Admin A cannot turn own company into a demo",
+      "ok": true
+    },
+    {
+      "name": "48 A user who already has a company cannot join the demo",
+      "ok": true
+    },
+    {
+      "name": "49 Signed-out user cannot join the demo",
+      "ok": true
+    },
+    {
+      "name": "50 Demo visitor D reads own demo request, not visitor E's",
+      "ok": true
+    },
+    {
+      "name": "51 Demo visitor D reads the decision on own request, not on E's",
+      "ok": true
+    },
+    {
+      "name": "52 In a normal company, admin A still reads a request made by agent C",
+      "ok": true
+    },
+    {
+      "name": "53 Google user with no invite cannot create a company",
+      "ok": true
+    },
+    {
+      "name": "54 Google user with no invite cannot join the demo",
+      "ok": true
+    },
+    {
+      "name": "55 Google user sees only the invite for their own email, not the table",
+      "ok": true
+    },
+    {
+      "name": "56 B cannot read A invites",
+      "ok": true
+    },
+    {
+      "name": "57 Agent C cannot invite into own company (admins only)",
+      "ok": true
+    },
+    {
+      "name": "58 B cannot invite itself into company A",
+      "ok": true
+    },
+    {
+      "name": "59 Google user cannot accept an invite for another email",
+      "ok": true
+    },
+    {
+      "name": "60 Google user accepts own invite and gets exactly the invited role",
+      "ok": true
+    },
+    {
+      "name": "61 An invite cannot be used twice",
+      "ok": true
+    },
+    {
+      "name": "62 Invited Google user reads company A documents but not B documents",
+      "ok": true
+    },
+    {
+      "name": "63 Invited Google user cannot read B agent requests or decisions",
+      "ok": true
+    },
+    {
+      "name": "64 Invited Google user cannot read company B's doc_version (cache key input)",
+      "ok": true
+    },
+    {
+      "name": "65 An expired invite cannot be accepted",
+      "ok": true
+    },
+    {
+      "name": "66 B cannot revoke A invites; admin A can",
+      "ok": true
+    },
+    {
+      "name": "28 A cannot create a 4th company",
+      "ok": true
+    }
+  ]
+}

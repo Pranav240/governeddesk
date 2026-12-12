@@ -219,4 +219,11 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
   - Redis down: 200 + warning (pass) but **8,784 ms** per ask (3 timeouts). Fix: skip Redis 30 s after an
     error. After: 4,201 ms for the first ask, then 1,899 / 1,778 ms
   - API 124/124, RLS 52/52, Playwright 11/11, webhooks 12/12
-- [ ] Phases 4-8
+- [x] Phase 4 (`results/phase4_rls.json`, `results/phase4_web.json`), $0:
+  - migration 20261213000000 (invites, create_invite / my_invites / accept_invite, invite_only()) applied
+    2026-12-12 with your OK; create_company and join_demo_company refuse invite-only (Google) users
+  - RLS **66/66** twice (14 new: 53-66); Playwright **17/17** (6 new); API 124/124, storage 4/4, webhooks 12/12
+  - Google users in tests are created with app_metadata.provider=google and log in by password;
+    the real Google round trip is checked by hand only
+  - no email is sent for an invite (the admin tells the person)
+- [ ] Phases 5-8

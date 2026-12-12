@@ -1,0 +1,11 @@
+{
+  "phase": 4,
+  "date": "2026-12-12",
+  "playwright": {
+    "expected": 17,
+    "unexpected": 0,
+    "flaky": 0,
+    "skipped": 0
+  },
+  "note": "11 Ask tests + 6 new (Google button, callback without code, safeNext same-site only, admin invite/revoke, Google user with no invite, Google user joins by invite). Google users are test users with app_metadata.provider=google logging in by password; the real Google round trip is not scripted. Source: web/e2e/.results/report.json"
+}
