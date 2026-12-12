@@ -101,3 +101,75 @@ def complete_json(system: str, user: str, schema: type[BaseModel]) -> dict:
             "cost_usd": round(cost or 0.0, 6),
         }
     raise ModelUnavailable("; ".join(errors))
+
+
+# ---- Upgrade phase 2: streaming (POST /ask/stream) ----
+
+def call_cost(model: str, input_tokens: int, output_tokens: int) -> float:
+    """Price of a call from LiteLLM's table (0 for local models)."""
+    if model.startswith(LOCAL_PREFIXES):
+        return 0.0
+    try:
+        p_in, p_out = litellm.cost_per_token(model=model, prompt_tokens=input_tokens, completion_tokens=output_tokens)
+    except Exception:
+        log.error("no cost for paid model %s: this call is not counted in the caps", model)
+        return 0.0
+    return round(p_in + p_out, 6)
+
+
+def count_tokens(model: str, *, messages: list[dict] | None = None, text: str | None = None) -> int:
+    """Estimate, used only when a stream ends before the provider sent its usage (client left)."""
+    try:
+        return litellm.token_counter(model=model, messages=messages, text=text)
+    except Exception:
+        return 0
+
+
+class TextStream:
+    """An open streamed completion: the model that answered, its first chunk, and the rest."""
+
+    def __init__(self, model: str, fallback: bool, messages: list[dict], first, rest):
+        self.model, self.fallback, self.messages = model, fallback, messages
+        self.first, self.rest = first, rest
+
+    async def chunks(self):
+        yield self.first
+        async for chunk in self.rest:
+            yield chunk
+
+    async def aclose(self) -> None:
+        """Stop reading: closes the provider connection, so generation (and billing) stops."""
+        close = getattr(self.rest, "aclose", None)
+        if close:
+            try:
+                await close()
+            except Exception as e:
+                log.warning("closing model stream failed: %s", type(e).__name__)
+
+
+async def open_text_stream(system: str, user: str) -> TextStream:
+    """Stream plain text. Tries each model in order, but only until one sends its first chunk:
+    after text has reached the user, a failure is not retried on another model."""
+    s = get_settings()
+    chain = models()
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    errors = []
+    for model in chain:
+        stream = None
+        try:
+            stream = await litellm.acompletion(
+                model=model, messages=messages, stream=True, stream_options={"include_usage": True},
+                max_tokens=4000, timeout=s.model_timeout,
+            )
+            first = await stream.__anext__()
+        except Exception as e:  # includes StopAsyncIteration: an empty stream counts as a failure
+            log.warning("model %s failed before its first token: %s", model, type(e).__name__)
+            errors.append(f"{model}: {type(e).__name__}")
+            if stream is not None and hasattr(stream, "aclose"):
+                try:
+                    await stream.aclose()
+                except Exception:
+                    pass
+            continue
+        return TextStream(model, model != chain[0], messages, first, stream)
+    raise ModelUnavailable("; ".join(errors))

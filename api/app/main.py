@@ -8,8 +8,10 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import assist, llm, usage
-from .answer import answer_question, candidates
+from fastapi.concurrency import run_in_threadpool
+
+from . import assist, llm, stream, usage
+from .answer import _refusal, _weak, answer_question, candidates, retrieve
 from .ops_client import OpsUnavailable
 from .config import get_settings
 from .ingest import ingest_document
@@ -103,6 +105,27 @@ def ask(body: AskRequest, caller: Caller = Depends(current_user)) -> dict:
     result = answer_question(caller.token, body.company_id, body.question.strip())
     usage.record(usage_id, (result.get("usage") or {}).get("cost_usd"), usage.ask_outcome(result), _ms(started))
     return result
+
+
+@app.post("/ask/stream")
+async def ask_stream(body: AskRequest, caller: Caller = Depends(current_user)):
+    """/ask as Server-Sent Events (app/stream.py). Membership, the caps and gate 1 run before the
+    stream opens, so their errors are normal HTTP errors and a weak match never calls the model."""
+    if not await run_in_threadpool(assist.role_in, caller.token, caller.user_id, body.company_id):
+        raise HTTPException(404, "Company not found.")
+    usage_id = await run_in_threadpool(_reserve, caller, body.company_id, "ask")
+    started = time.perf_counter()
+    question = body.question.strip()
+    try:
+        rows, mode = await run_in_threadpool(retrieve, caller.token, body.company_id, question)
+    except Exception:
+        usage.record(usage_id, 0.0, "error:retrieval", _ms(started))
+        raise
+    if _weak(rows, mode):
+        result = {**_refusal("weak_match", rows, started, mode), "status": "refused"}
+        await run_in_threadpool(usage.record, usage_id, 0.0, usage.ask_outcome(result), _ms(started))
+        return stream.response(stream.single_event(result))
+    return stream.response(stream.answer_events(rows, mode, question, usage_id, started))
 
 
 class SearchRequest(BaseModel):
