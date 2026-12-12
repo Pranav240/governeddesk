@@ -45,6 +45,11 @@ class Settings:
     # Week 11: each Ops agent run is booked at this cost (its per-run spend limit), since its real
     # cost is spent in the Ops service and never comes back to this table.
     ops_run_booked_usd: float
+    # Upgrade phase 3 (app/cache.py). Empty REDIS_URL = no rate limit and no cache (the API still works).
+    redis_url: str | None
+    rate_limit: int  # asks per user per company per window (/ask, /ask/stream, /assist)
+    rate_window_s: int
+    cache_ttl_s: int
 
 
 def _need(name: str) -> str:
@@ -81,4 +86,8 @@ def get_settings() -> Settings:
         daily_budget_usd=float(os.environ.get("DAILY_BUDGET_USD", "0.20")),
         total_budget_usd=float(os.environ.get("TOTAL_BUDGET_USD", "2.00")),
         ops_run_booked_usd=float(os.environ.get("OPS_RUN_BOOKED_USD", "0.05")),
+        redis_url=os.environ.get("REDIS_URL") or None,
+        rate_limit=int(os.environ.get("RATE_LIMIT", "10")),
+        rate_window_s=int(os.environ.get("RATE_WINDOW_S", "60")),
+        cache_ttl_s=int(os.environ.get("CACHE_TTL_S", "86400")),
     )

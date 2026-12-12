@@ -24,7 +24,7 @@ def api(monkeypatch):
         log["reserved"].append((user_id, company_id, route))
         return 41
 
-    def fake_answer(token, company_id, question):
+    def fake_answer(token, company_id, question, retrieved=None):
         log["model_calls"] += 1
         return {"refused": False, "answer": "Yes [1].", "usage": {"cost_usd": 0.0021}}
 
@@ -36,6 +36,7 @@ def api(monkeypatch):
     monkeypatch.setattr(usage, "record",
                         lambda usage_id, cost, outcome, ms: log["costs"].append((usage_id, cost, outcome, ms >= 0)))
     monkeypatch.setattr(main, "answer_question", fake_answer)
+    monkeypatch.setattr(main, "retrieve", lambda token, company_id, q: ([], "vector"))  # Redis off: plain search
     monkeypatch.setattr(assist, "handle", fake_handle)
     yield TestClient(main.app), log
     get_settings.cache_clear()

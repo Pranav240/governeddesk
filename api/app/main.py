@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from fastapi.concurrency import run_in_threadpool
 
-from . import assist, llm, stream, usage
+from . import assist, cache, llm, stream, usage
 from .answer import _refusal, _weak, answer_question, candidates, retrieve
 from .ops_client import OpsUnavailable
 from .config import get_settings
@@ -95,14 +95,50 @@ def _reserve(caller: Caller, company_id: str, route: str) -> int:
         raise HTTPException(429, str(e)) from e
 
 
+def _member(caller: Caller, company_id: str) -> int | None:
+    """Membership check as the user (RLS), before any cache read or model call: the cache skips RLS,
+    so this is what keeps one company out of another's cached results. 404 if not a member.
+    Returns the company's doc_version for the cache key (None when Redis is off: one query as before)."""
+    if not cache.client():
+        if not assist.role_in(caller.token, caller.user_id, company_id):
+            raise HTTPException(404, "Company not found.")
+        return None
+    row = first_row(user_client(caller.token).table("memberships").select("role, companies(doc_version)")
+                    .eq("company_id", company_id).eq("user_id", caller.user_id).maybe_single().execute())
+    if not row or not row.get("companies"):
+        raise HTTPException(404, "Company not found.")
+    return int(row["companies"]["doc_version"])
+
+
+def _rate(caller: Caller, company_id: str) -> None:
+    try:
+        cache.check_rate(company_id, caller.user_id)
+    except cache.RateLimited as e:
+        raise HTTPException(429, str(e), headers={"Retry-After": str(e.retry_after_s)}) from e
+
+
+def _retrieve(caller: Caller, company_id: str, question: str, doc_version: int | None):
+    """Rows, mode, cache state (hit / miss / off) and retrieval time in ms."""
+    t = time.perf_counter()
+    if doc_version is not None and (hit := cache.get_retrieval(company_id, doc_version, question)):
+        return hit[0], hit[1], "hit", _ms(t)
+    rows, mode = retrieve(caller.token, company_id, question)
+    if doc_version is not None:
+        cache.put_retrieval(company_id, doc_version, question, rows, mode)
+    return rows, mode, ("off" if doc_version is None else "miss"), _ms(t)
+
+
 @app.post("/ask")
 def ask(body: AskRequest, caller: Caller = Depends(current_user)) -> dict:
     # Only members get here: RLS hides other companies, so a stranger's row would cost a call.
-    if not assist.role_in(caller.token, caller.user_id, body.company_id):
-        raise HTTPException(404, "Company not found.")
+    doc_version = _member(caller, body.company_id)
+    _rate(caller, body.company_id)
     usage_id = _reserve(caller, body.company_id, "ask")
     started = time.perf_counter()
-    result = answer_question(caller.token, body.company_id, body.question.strip())
+    question = body.question.strip()
+    rows, mode, cache_state, retrieval_ms = _retrieve(caller, body.company_id, question, doc_version)
+    result = answer_question(caller.token, body.company_id, question, retrieved=(rows, mode))
+    result |= {"cache": cache_state, "retrieval_ms": retrieval_ms}
     usage.record(usage_id, (result.get("usage") or {}).get("cost_usd"), usage.ask_outcome(result), _ms(started))
     return result
 
@@ -111,21 +147,24 @@ def ask(body: AskRequest, caller: Caller = Depends(current_user)) -> dict:
 async def ask_stream(body: AskRequest, caller: Caller = Depends(current_user)):
     """/ask as Server-Sent Events (app/stream.py). Membership, the caps and gate 1 run before the
     stream opens, so their errors are normal HTTP errors and a weak match never calls the model."""
-    if not await run_in_threadpool(assist.role_in, caller.token, caller.user_id, body.company_id):
-        raise HTTPException(404, "Company not found.")
+    doc_version = await run_in_threadpool(_member, caller, body.company_id)
+    await run_in_threadpool(_rate, caller, body.company_id)
     usage_id = await run_in_threadpool(_reserve, caller, body.company_id, "ask")
     started = time.perf_counter()
     question = body.question.strip()
     try:
-        rows, mode = await run_in_threadpool(retrieve, caller.token, body.company_id, question)
+        rows, mode, cache_state, retrieval_ms = await run_in_threadpool(
+            _retrieve, caller, body.company_id, question, doc_version)
     except Exception:
         usage.record(usage_id, 0.0, "error:retrieval", _ms(started))
         raise
     if _weak(rows, mode):
-        result = {**_refusal("weak_match", rows, started, mode), "status": "refused"}
+        result = {**_refusal("weak_match", rows, started, mode), "status": "refused",
+                  "cache": cache_state, "retrieval_ms": retrieval_ms}
         await run_in_threadpool(usage.record, usage_id, 0.0, usage.ask_outcome(result), _ms(started))
         return stream.response(stream.single_event(result))
-    return stream.response(stream.answer_events(rows, mode, question, usage_id, started))
+    return stream.response(stream.answer_events(rows, mode, question, usage_id, started,
+                                                extra={"cache": cache_state, "retrieval_ms": retrieval_ms}))
 
 
 class SearchRequest(BaseModel):
@@ -163,6 +202,7 @@ def assist_route(body: AssistRequest, caller: Caller = Depends(current_user)) ->
     """Week 6: the agent answers, sends to the Ops agent, or hands to a human. Stored for the team."""
     if not assist.role_in(caller.token, caller.user_id, body.company_id):
         raise HTTPException(404, "Company not found.")
+    _rate(caller, body.company_id)  # same per-user window as /ask (upgrade phase 3); no cache here
     email = (body.customer_email or "").strip() or None
     usage_id = _reserve(caller, body.company_id, "assist")
     started = time.perf_counter()

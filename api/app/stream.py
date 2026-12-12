@@ -93,7 +93,8 @@ class ClosingStreamingResponse(StreamingResponse):
                 await self.body_iterator.aclose()
 
 
-async def answer_events(rows: list[dict], mode: str, question: str, usage_id: int, started: float):
+async def answer_events(rows: list[dict], mode: str, question: str, usage_id: int, started: float,
+                        extra: dict | None = None):
     """The SSE body after gate 1 passed. Records usage exactly once, whatever happens."""
     stream = None
     text, shown, finish = "", 0, None
@@ -111,7 +112,7 @@ async def answer_events(rows: list[dict], mode: str, question: str, usage_id: in
         except ModelUnavailable:
             result = {**_refusal("model_unavailable", rows, started, mode), "status": "refused"}
             outcome, cost = usage.ask_outcome(result), 0.0
-            yield sse("done", result)
+            yield sse("done", {**result, **(extra or {})})
             return
 
         failed = False
@@ -155,7 +156,7 @@ async def answer_events(rows: list[dict], mode: str, question: str, usage_id: in
                 "retrieval": mode, "usage": model_usage, "latency_ms": ms(), "status": "verified",
             }
         outcome = usage.ask_outcome(result) + (":retracted" if result["status"] == "retracted" else "")
-        yield sse("done", result)
+        yield sse("done", {**result, **(extra or {})})
     finally:
         with anyio.CancelScope(shield=True):  # cleanup must finish even when the request was cancelled
             if stream is not None:
