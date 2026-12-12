@@ -4,7 +4,8 @@ A multi-tenant support copilot with human approval. Each company uploads its pol
 staff ask questions and get answers that cite the policy, or a refusal when the documents do not
 cover it. Risky actions (refunds, cancellations) pause until a person approves, edits or rejects them.
 
-**Live demo:** https://governeddesk.vercel.app (open sign-up; usage is capped per user and per day).
+**Demo:** on request. The deployed site (https://governeddesk.vercel.app) has reached its lifetime model
+budget ($2.00 cap, kept on purpose), so it refuses questions until the owner raises the cap.
 All demo data is synthetic.
 
 Portfolio project by Pranav Thota, built in 13 weekly steps. Every tool below had a job and a
@@ -120,6 +121,8 @@ Tests: `npm run test:rls`, `npm run test:storage`, `cd api; uv run pytest -q`,
   made-up shop. Its state is in memory and shared by all visitors until the instance restarts, and
   the first action after idle waits about 30 s for a cold start.
 - The reranker is not deployed; the live demo uses vector search only.
+- The demo has a lifetime model budget (`TOTAL_BUDGET_USD`, $2.00). It counts each Ops agent run at
+  a booked $0.05, far above its real cost (~$0.002), so the cap fills mostly from Ops runs.
 - A second action on an order that already had one needs the approver to confirm ("Approve anyway").
   The Ops agent re-reads the order under a per-order lock in its database before acting, so the
   lock holds across instances and workers.
