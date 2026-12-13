@@ -1,4 +1,4 @@
-﻿{
+{
     "source":  "az containerapp logs show --type system --tail 300 (Azure Container Apps system events, gd-api-azure)",
     "collected_at":  "2026-12-13T18:52:49.7868789Z",
     "events":  [
