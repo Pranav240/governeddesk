@@ -104,7 +104,8 @@ Every tool needs a real job and a measured result, or it does not go on the resu
   Redis rate limit + per-company cache (`api/app/cache.py`), Google sign-in + invites (migration 20261213000000),
   Razorpay test-mode billing (`api/app/billing.py`, migration 20261213100000; Stripe is invite-only in India).
   Ask transcripts in MongoDB Atlas, opt-in per company (`api/app/transcripts.py`, `eval/transcript_isolation.py`,
-  decision 27).
+  decision 27). Phase 7: Azure Container Apps comparison (deleted after; `docs/eval-upgrade-phase7-azure.md`,
+  decision 28). PR CI: `.github/workflows/pr-ci.yml` (RLS suite on a local Supabase, no secrets).
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

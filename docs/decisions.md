@@ -632,3 +632,18 @@ The plan listed some tools that never got a real job. Rule: no job and no measur
 - **Weak points:** deleting a user or company in Supabase does not delete their transcripts (the 30-day
   TTL removes them); the Atlas user is limited to one database and the laptop's IP, so the deployed API
   cannot use it until Cloud Run's egress is allowed.
+
+
+## 28. Upgrade phase 7: Azure Container Apps measured, Cloud Run kept
+
+- **Job:** check whether the same API image would serve better on another cloud's scale-to-zero service.
+- **Measured** (`docs/eval-upgrade-phase7-azure.md`, `results/phase7_azure.json`): Azure cold start
+  50-57 s (3 samples), mostly re-pulling the 566 MB image from GHCR (32-45 s each time). Warm `/search`
+  p50 about 250 ms on Azure vs about 410 ms on Cloud Run (cause not proven). User B gets 0 chunks of
+  company A on both.
+- **Choice:** keep Cloud Run. Its one instance stays warm for free (week 8 uptime check); Azure would need
+  a billed always-on replica to avoid a ~50 s first request.
+- **Kept small:** the Azure copy got only the Supabase URL and publishable key (no secret key, no model
+  key); the resource group was deleted after the runs; the free account was never upgraded.
+- **Weak points:** 3 cold samples; Cloud Run's cold start was not re-measured (it was warm), so the
+  week 8 figure (17-26 s, deploy rollouts) is the only Cloud Run cold number.

@@ -251,4 +251,14 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
     in its own process only, as phase 3 did
   - API 165/165 (18 new), RLS 71/71, Playwright 19/19 (2 new), storage 4/4, webhooks 12/12
   - decision 27 in docs/decisions.md
-- [ ] Phases 7-8
+- [x] Phase 7, Azure Container Apps (free account, $200 credit, never upgraded; $1 budget alert first).
+  Same image via GHCR (`.github/workflows/ghcr-api.yml`), `scripts/azure-create-app.ps1`,
+  `scripts/azure-compare.mjs`; `results/phase7_azure.json`, `phase7_azure_events.json`; 18/18 checks, $0:
+  - Azure cold start 56.7 / 54.8 / 50.4 s; image re-pulled each time (32-45 s for 566 MB)
+  - Cloud Run not cold (0.14-0.18 s): the week 8 uptime check keeps it warm; week 8 cold 17-26 s is the
+    only Cloud Run cold number
+  - warm `/search` p50 Azure ~250 ms, Cloud Run ~410 ms (cause not proven); `/health` about equal
+  - user B searching company A: 0 chunks on both, 3/3 runs
+  - Azure copy had no secret key and no model key; resource group deleted; decision 28
+- [ ] Phase 8 (PR CI workflow `.github/workflows/pr-ci.yml` done early: green on GitHub, RLS 71 on a local
+  Supabase, Playwright 19)
