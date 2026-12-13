@@ -36,6 +36,34 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
   return (await send(path, body)).json() as Promise<T>;
 }
 
+// GET from the API as the signed-in user (upgrade phase 6: transcripts).
+export async function apiGet<T>(path: string, params: Record<string, string>): Promise<T> {
+  const token = await accessToken();
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}?${new URLSearchParams(params)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new Error(`Cannot reach the API at ${API_URL}. Is it running?`);
+  }
+  if (!res.ok) {
+    const detail = await res.json().then((j) => j.detail).catch(() => null);
+    throw new Error(typeof detail === "string" ? detail : `API error ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export type Transcript = {
+  question: string;
+  answer: string | null;
+  status: string;
+  reason: string | null;
+  sources: { n: number; title: string | null; page: number | null }[];
+  created_at: string;
+};
+export type TranscriptList = { configured: boolean; enabled: boolean; items: Transcript[] };
+
 export type StreamEvent =
   | { event: "meta"; data: { sources: Source[]; retrieval: string } }
   | { event: "token"; data: { text: string } }

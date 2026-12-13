@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { BookOpen, CreditCard, FileText, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { BookOpen, CreditCard, FileText, History, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { getMyCompany } from "@/lib/company";
 import { UploadDocumentForm } from "@/components/upload-document-form";
 import { DeleteDocumentButton } from "@/components/delete-document-button";
@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { InviteForm } from "@/components/invite-form";
 import { RevokeInviteButton } from "@/components/revoke-invite-button";
 import { PlanPanel } from "@/components/plan-panel";
+import { TranscriptsToggle } from "@/components/transcripts-toggle";
 
 type Doc = {
   id: string;
@@ -139,6 +140,12 @@ async function Documents() {
       {billing && (
         <Panel title="Plan" marker={<CreditCard className="size-4" aria-hidden />}>
           <PlanPanel companyId={company.id} plan={plan} limits={limits} />
+        </Panel>
+      )}
+
+      {canDelete && !company.isDemo && (
+        <Panel title="Saved transcripts" marker={<History className="size-4" aria-hidden />}>
+          <TranscriptsToggle companyId={company.id} />
         </Panel>
       )}
 

@@ -40,21 +40,25 @@ const refused = {
 
 type Sent = { url: string; auth: string | undefined; body: unknown };
 
-// Mock POST {FAKE_API}/ask; returns the list of requests the page sent.
-async function mockAsk(page: Page, reply: (route: Route) => Promise<void>) {
+// Mock POST {FAKE_API}/ask; returns the list of ask requests the page sent.
+// The Ask page also loads saved transcripts (upgrade phase 6, GET /transcripts): answered here as
+// "not set up" and not counted, so these tests still see every ask request and only those.
+async function mockAsk(page: Page, reply: (route: Route) => Promise<void>, transcripts: unknown = NO_TRANSCRIPTS) {
   const sent: Sent[] = [];
   await page.route(`${FAKE_API}/**`, async (route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (new URL(req.url()).pathname.startsWith("/transcripts")) return json(route, transcripts);
     sent.push({ url: req.url(), auth: req.headers()["authorization"], body: req.postDataJSON() });
     await reply(route);
   });
   return sent;
 }
+const NO_TRANSCRIPTS = { configured: false, enabled: false, items: [] };
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, content-type",
-  "access-control-allow-methods": "POST, OPTIONS",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
 };
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
@@ -193,6 +197,10 @@ test("live: text shows as Unverified while it streams, then Verified", async ({ 
       res.writeHead(204, cors).end();
       return;
     }
+    if (req.url?.startsWith("/transcripts")) {
+      res.writeHead(200, { ...cors, "content-type": "application/json" }).end(JSON.stringify(NO_TRANSCRIPTS));
+      return;
+    }
     res.writeHead(200, { ...cors, "content-type": "text/event-stream", "cache-control": "no-cache" });
     res.write(ev("meta", { sources: SOURCES, retrieval: "vector" }));
     res.write(ev("token", { text: "Customers have " }));
@@ -215,4 +223,43 @@ test("live: text shows as Unverified while it streams, then Verified", async ({ 
     server.closeAllConnections();
     await new Promise((res) => server.close(res));
   }
+});
+
+test("saved transcripts: shown when the company opted in, and Clear mine sends a clear", async ({ page }) => {
+  const run = readRun();
+  const list = {
+    configured: true,
+    enabled: true,
+    items: [{ question: "Saved question?", answer: "Saved answer [1].", status: "verified", reason: null,
+      sources: [{ n: 1, title: "Returns policy", page: 2 }], created_at: "2026-12-13T10:00:00+00:00" }],
+  };
+  let cleared: unknown = null;
+  await page.route(`${FAKE_API}/**`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const path = new URL(req.url()).pathname;
+    if (path === "/transcripts") {
+      expect(new URL(req.url()).searchParams.get("company_id")).toBe(run.companyId);
+      return json(route, list);
+    }
+    if (path === "/transcripts/clear") {
+      cleared = req.postDataJSON();
+      return json(route, { deleted: 1 });
+    }
+    return route.fulfill({ status: 404, headers: cors });
+  });
+  await page.goto("/ask");
+  const panel = page.getByRole("region", { name: "Saved transcripts" });
+  await expect(panel.getByText("Saved question?")).toBeVisible();
+  await expect(panel.getByText("Saved answer [1].")).toBeVisible();
+  await panel.getByRole("button", { name: "Clear mine" }).click();
+  await expect(panel.getByText("None yet.")).toBeVisible();
+  expect(cleared).toEqual({ company_id: run.companyId });
+});
+
+test("saved transcripts: nothing shown when the company has not opted in", async ({ page }) => {
+  await mockAsk(page, (r) => json(r, {}));
+  await page.goto("/ask");
+  await expect(page.getByRole("heading", { name: /Ask .* policies/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Saved transcripts" })).toHaveCount(0);
 });
