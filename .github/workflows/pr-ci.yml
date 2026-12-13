@@ -68,8 +68,16 @@ jobs:
             fs.writeFileSync(".env.test", `SUPABASE_URL=${url}\nSUPABASE_PUBLISHABLE_KEY=${pub}\nSUPABASE_SECRET_KEY=${secret}\n`);
             fs.writeFileSync("web/.env.local", `NEXT_PUBLIC_SUPABASE_URL=${url}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${pub}\n`);
           '
-      - name: RLS isolation suite
-        run: npm run test:rls
+      - name: RLS isolation suite (must run all 71 checks)
+        run: |
+          npm run test:rls -- --out /tmp/rls.json
+          node -e '
+            const r = JSON.parse(require("fs").readFileSync("/tmp/rls.json", "utf8"));
+            const line = `RLS isolation on local Supabase: ${r.passed} passed, ${r.failed} failed`;
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n");
+            console.log(line);
+            if (r.failed !== 0 || r.passed < 71) process.exit(1);
+          '
       - name: Storage limits
         run: npm run test:storage
       - name: Web install, lint, build
@@ -83,6 +91,13 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e
+          node -e '
+            const s = JSON.parse(require("fs").readFileSync("e2e/.results/report.json", "utf8")).stats;
+            const line = `Playwright: ${s.expected} passed, ${s.unexpected} failed, ${s.flaky} flaky, ${s.skipped} skipped`;
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n");
+            console.log(line);
+            if (s.unexpected || s.expected < 19) process.exit(1);
+          '
       - name: Keep the Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
