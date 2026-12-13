@@ -58,7 +58,7 @@ def test_assist_reserves_then_records_cost(api):
     assert log["costs"] == [(41, 0.0105, "answered", True)]
 
 
-@pytest.mark.parametrize("reason", ["user_daily_calls", "daily_budget", "total_budget"])
+@pytest.mark.parametrize("reason", ["user_daily_calls", "company_daily_budget", "daily_budget", "total_budget"])
 @pytest.mark.parametrize("path,body", [("/ask", {"company_id": "c1", "question": "Refunds?"}),
                                        ("/assist", {"company_id": "c1", "text": "Refund order 5"})])
 def test_limit_answers_429_without_a_model_call(api, reason, path, body):

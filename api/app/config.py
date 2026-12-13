@@ -50,6 +50,10 @@ class Settings:
     rate_limit: int  # asks per user per company per window (/ask, /ask/stream, /assist)
     rate_window_s: int
     cache_ttl_s: int
+    # Upgrade phase 5 (app/billing.py): Razorpay test mode. Empty key = billing routes answer 503.
+    razorpay_key_id: str | None
+    razorpay_key_secret: str | None
+    razorpay_webhook_secret: str | None
 
 
 def _need(name: str) -> str:
@@ -90,4 +94,7 @@ def get_settings() -> Settings:
         rate_limit=int(os.environ.get("RATE_LIMIT", "10")),
         rate_window_s=int(os.environ.get("RATE_WINDOW_S", "60")),
         cache_ttl_s=int(os.environ.get("CACHE_TTL_S", "86400")),
+        razorpay_key_id=os.environ.get("RAZORPAY_KEY_ID") or None,
+        razorpay_key_secret=os.environ.get("RAZORPAY_KEY_SECRET") or None,
+        razorpay_webhook_secret=os.environ.get("RAZORPAY_WEBHOOK_SECRET") or None,
     )

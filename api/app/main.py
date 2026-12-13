@@ -4,13 +4,13 @@ the staff assistant and approval decisions (week 6)."""
 import time
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from fastapi.concurrency import run_in_threadpool
 
-from . import assist, cache, llm, stream, usage
+from . import assist, billing, cache, llm, stream, usage
 from .answer import _refusal, _weak, answer_question, candidates, retrieve
 from .ops_client import OpsUnavailable
 from .config import get_settings
@@ -243,3 +243,64 @@ def decide_request(request_id: str, body: DecisionRequest, caller: Caller = Depe
                              body.edited_reply, body.confirm_duplicate)
     except assist.DecisionError as e:
         raise HTTPException(e.status, str(e)) from e
+
+
+# ---- Upgrade phase 5: plans and payments (Razorpay test mode, app/billing.py) ----
+
+class CompanyRequest(BaseModel):
+    company_id: str
+
+
+class VerifyRequest(BaseModel):
+    company_id: str
+    razorpay_order_id: str = Field(max_length=64)
+    razorpay_payment_id: str = Field(max_length=64)
+    razorpay_signature: str = Field(max_length=128)
+
+
+def _admin(caller: Caller, company_id: str) -> None:
+    """Admins only, checked as the user (RLS). Not a member -> 404, other roles -> 403."""
+    role = assist.role_in(caller.token, caller.user_id, company_id)
+    if not role:
+        raise HTTPException(404, "Company not found.")
+    if role != "admin":
+        raise HTTPException(403, "Only admins can change the plan.")
+
+
+def _billing(fn, *args):
+    try:
+        return fn(*args)
+    except billing.BillingError as e:
+        raise HTTPException(e.status, str(e)) from e
+
+
+@app.post("/billing/checkout")
+def billing_checkout(body: CompanyRequest, caller: Caller = Depends(current_user)) -> dict:
+    _admin(caller, body.company_id)
+    _rate(caller, body.company_id)
+    return _billing(billing.create_order, body.company_id, caller.user_id)
+
+
+@app.post("/billing/verify")
+def billing_verify(body: VerifyRequest, caller: Caller = Depends(current_user)) -> dict:
+    _admin(caller, body.company_id)
+    result = _billing(billing.verify_checkout, body.company_id, body.razorpay_order_id,
+                      body.razorpay_payment_id, body.razorpay_signature)
+    return {"result": result, "plan": billing.plan_of(body.company_id)}
+
+
+@app.post("/billing/downgrade")
+def billing_downgrade(body: CompanyRequest, caller: Caller = Depends(current_user)) -> dict:
+    _admin(caller, body.company_id)
+    billing.downgrade(body.company_id)
+    return {"plan": billing.plan_of(body.company_id)}
+
+
+@app.post("/billing/webhook")
+async def billing_webhook(request: Request) -> dict:
+    """No login: Razorpay calls this. Trust comes only from the HMAC signature over the raw body."""
+    raw = await request.body()
+    result = await run_in_threadpool(_billing, billing.handle_webhook, raw,
+                                     request.headers.get("x-razorpay-signature", ""),
+                                     request.headers.get("x-razorpay-event-id", ""))
+    return {"result": result}
