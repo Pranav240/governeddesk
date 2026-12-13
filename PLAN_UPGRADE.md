@@ -226,4 +226,15 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
   - Google users in tests are created with app_metadata.provider=google and log in by password;
     the real Google round trip is checked by hand only
   - no email is sent for an invite (the admin tells the person)
-- [ ] Phases 5-8
+- [x] Phase 5, **Razorpay test mode instead of Stripe** (Stripe is invite-only in India and wants a work
+  email and an international business; no fake country). `results/phase5_billing.json`, `phase5_rls.json`,
+  `phase5_checkout.json`, $0:
+  - migration 20261213100000 applied 2026-12-13 with your OK: plans free $0.10/day, pro $1.00/day (Rs 499 test),
+    per-company daily cap in reserve_model_call, billing_orders / billing_events, apply_paid_order
+  - live **12/12**: invalid signature 400 + no change; same event twice = one plan change; second event for a
+    paid order, wrong amount, unknown order: no change; after downgrade an ask over the cap = 429, no model call;
+    A's spend does not use B's cap. Webhooks signed by the script (Razorpay cannot reach a laptop)
+  - real Checkout payment by hand: order -> paid in 36 s, /billing/verify checked signature + payment, upgraded once
+  - RLS **71/71** twice (5 new); API 147/147 (23 new); Playwright 17/17
+  - existing companies start on free: $0.10/day each (about 2 Assistant runs at the $0.05 booking)
+- [ ] Phases 6-8

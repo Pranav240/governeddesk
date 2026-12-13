@@ -1,0 +1,17 @@
+{
+  "phase": 5,
+  "date": "2026-12-13",
+  "provider": "Razorpay test mode (Checkout in the browser, paid by hand with a test method)",
+  "order_id": "order_UBVbzbrC5OAGEO",
+  "payment_id": "pay_UBVcJt9SufuwXI",
+  "amount_paise": 49900,
+  "seconds_order_to_paid": 36,
+  "events": [
+    {
+      "event_type": "checkout.verify",
+      "result": "upgraded"
+    }
+  ],
+  "plan_after": "pro",
+  "pass": true
+}

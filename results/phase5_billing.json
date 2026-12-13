@@ -1,0 +1,70 @@
+{
+  "phase": 5,
+  "date": "2026-12-13",
+  "provider": "Razorpay test mode",
+  "passed": 12,
+  "total": 12,
+  "checks": [
+    {
+      "name": "01 admin checkout creates a real Razorpay test order, stored for this company",
+      "pass": true,
+      "detail": "200 {'order_id': 'order_UBUDxcFy4bYdjl', 'amount': 49900, 'currency': 'INR', 'key_id': 'rzp_test_UBTFOuXXSiZXRs'}"
+    },
+    {
+      "name": "02 agent gets 403 and another company's admin 404 on checkout",
+      "pass": true,
+      "detail": "403 404"
+    },
+    {
+      "name": "03 webhook with an invalid signature: 400, plan unchanged, nothing recorded",
+      "pass": true,
+      "detail": "400 {'detail': 'Invalid webhook signature.'}"
+    },
+    {
+      "name": "04 signed order.paid upgrades the company to pro",
+      "pass": true,
+      "detail": "200 {'result': 'upgraded'}"
+    },
+    {
+      "name": "05 the same event again changes nothing (one plan change)",
+      "pass": true,
+      "detail": "{'result': 'duplicate_event'} 1/1"
+    },
+    {
+      "name": "06 a second event for the same paid order changes nothing",
+      "pass": true,
+      "detail": "{'result': 'already_paid'} 1/2"
+    },
+    {
+      "name": "07 a paid event for an order this API never created changes no plan",
+      "pass": true,
+      "detail": "200 {'result': 'unknown_order'}"
+    },
+    {
+      "name": "08 admin downgrade sets the plan back to free",
+      "pass": true,
+      "detail": "200 {'plan': 'free'}"
+    },
+    {
+      "name": "09 a paid event with the wrong amount does not upgrade",
+      "pass": true,
+      "detail": "200 {'result': 'amount_mismatch'}"
+    },
+    {
+      "name": "10 after the downgrade, an ask over the free cap gets 429 and no model call",
+      "pass": true,
+      "detail": "429 {'detail': \"Your company has used today's budget for its plan. Upgrade, or try again tomorrow (UTC).\"}"
+    },
+    {
+      "name": "11 company A's spend does not use company B's cap",
+      "pass": true,
+      "detail": "{\"id\": 505, \"ok\": true}"
+    },
+    {
+      "name": "12 the same spend is under the pro cap",
+      "pass": true,
+      "detail": "{\"id\": 506, \"ok\": true}"
+    }
+  ],
+  "note": "Orders are real Razorpay test orders; webhook events signed with a secret made up for this run. The checkout handler path (/billing/verify) with a real test payment is checked separately."
+}
