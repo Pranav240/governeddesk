@@ -1,0 +1,11 @@
+{
+  "phase": 1,
+  "date": "2026-12-12",
+  "playwright": {
+    "expected": 8,
+    "unexpected": 0,
+    "flaky": 0,
+    "skipped": 0
+  },
+  "note": "Ask page tests, mocked API, before and after the component split (both 8/8). Source: web/e2e/.results/report.json"
+}

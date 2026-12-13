@@ -1,0 +1,107 @@
+# Upgrade phase 8 (D8): tests on every pull request, and on pushes to feature branches.
+# No secrets: the Supabase tests run against a local Supabase started in the runner (Docker), with
+# all migrations applied, so the RLS suite proves isolation on the same schema as production.
+# The keys printed by `supabase status` are local throwaway keys, written to .env.test and
+# web/.env.local inside the runner only. No model calls (the web tests mock the API).
+# Actions are pinned to commit SHAs (releases older than 2 weeks).
+name: pr-ci
+
+on:
+  pull_request:
+  push:
+    branches: ["feat/**", "week*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.24"
+      - name: Offline API tests
+        working-directory: api
+        run: |
+          uv sync --locked
+          uv run pytest -q
+
+  webhooks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Webhook receiver tests
+        working-directory: webhooks
+        run: |
+          npm ci
+          npm test
+
+  supabase-and-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install root tools (Supabase CLI, supabase-js)
+        run: npm ci
+      - name: Start local Supabase (all migrations)
+        run: npx supabase start -x imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,realtime
+      - name: Write local env files (throwaway local keys)
+        run: |
+          npx supabase status -o json > /tmp/sb.json
+          node -e '
+            const s = JSON.parse(require("fs").readFileSync("/tmp/sb.json", "utf8"));
+            const url = s.API_URL, pub = s.PUBLISHABLE_KEY, secret = s.SECRET_KEY;
+            if (!url || !pub || !secret) { console.error("supabase status is missing API_URL/PUBLISHABLE_KEY/SECRET_KEY; keys: " + Object.keys(s)); process.exit(1); }
+            const fs = require("fs");
+            fs.writeFileSync(".env.test", `SUPABASE_URL=${url}\nSUPABASE_PUBLISHABLE_KEY=${pub}\nSUPABASE_SECRET_KEY=${secret}\n`);
+            fs.writeFileSync("web/.env.local", `NEXT_PUBLIC_SUPABASE_URL=${url}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${pub}\n`);
+          '
+      - name: RLS isolation suite (must run all 71 checks)
+        run: |
+          npm run test:rls -- --out /tmp/rls.json
+          node -e '
+            const r = JSON.parse(require("fs").readFileSync("/tmp/rls.json", "utf8"));
+            const line = `RLS isolation on local Supabase: ${r.passed} passed, ${r.failed} failed`;
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n");
+            console.log(line);
+            if (r.failed !== 0 || r.passed < 71) process.exit(1);
+          '
+      - name: Storage limits
+        run: npm run test:storage
+      - name: Web install, lint, build
+        working-directory: web
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+      - name: Playwright (mocked API, real local Supabase login)
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+          node -e '
+            const s = JSON.parse(require("fs").readFileSync("e2e/.results/report.json", "utf8")).stats;
+            const line = `Playwright: ${s.expected} passed, ${s.unexpected} failed, ${s.flaky} flaky, ${s.skipped} skipped`;
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, line + "\n");
+            console.log(line);
+            if (s.unexpected || s.expected < 19) process.exit(1);
+          '
+      - name: Keep the Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: web/e2e/.results
+          retention-days: 7

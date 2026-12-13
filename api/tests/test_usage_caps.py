@@ -24,7 +24,7 @@ def api(monkeypatch):
         log["reserved"].append((user_id, company_id, route))
         return 41
 
-    def fake_answer(token, company_id, question):
+    def fake_answer(token, company_id, question, retrieved=None):
         log["model_calls"] += 1
         return {"refused": False, "answer": "Yes [1].", "usage": {"cost_usd": 0.0021}}
 
@@ -36,6 +36,7 @@ def api(monkeypatch):
     monkeypatch.setattr(usage, "record",
                         lambda usage_id, cost, outcome, ms: log["costs"].append((usage_id, cost, outcome, ms >= 0)))
     monkeypatch.setattr(main, "answer_question", fake_answer)
+    monkeypatch.setattr(main, "retrieve", lambda token, company_id, q: ([], "vector"))  # Redis off: plain search
     monkeypatch.setattr(assist, "handle", fake_handle)
     yield TestClient(main.app), log
     get_settings.cache_clear()
@@ -57,7 +58,7 @@ def test_assist_reserves_then_records_cost(api):
     assert log["costs"] == [(41, 0.0105, "answered", True)]
 
 
-@pytest.mark.parametrize("reason", ["user_daily_calls", "daily_budget", "total_budget"])
+@pytest.mark.parametrize("reason", ["user_daily_calls", "company_daily_budget", "daily_budget", "total_budget"])
 @pytest.mark.parametrize("path,body", [("/ask", {"company_id": "c1", "question": "Refunds?"}),
                                        ("/assist", {"company_id": "c1", "text": "Refund order 5"})])
 def test_limit_answers_429_without_a_model_call(api, reason, path, body):

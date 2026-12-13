@@ -1,0 +1,63 @@
+{
+  "what": "Phase 3: cache and rate-limit tenant isolation, live (Upstash Redis + Supabase)",
+  "date_utc": "2026-12-12T12:52:24+00:00",
+  "passed": 11,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "01 A: same question twice -> miss then hit (cache works)",
+      "pass": true,
+      "detail": "200 miss / 200 hit"
+    },
+    {
+      "name": "02 B: identical question -> miss, and only B's documents in the result",
+      "pass": true,
+      "detail": "200 miss {'600220c7-979a-440f-9a67-4ece4cf63663'}"
+    },
+    {
+      "name": "03 B's answer does not contain A's text",
+      "pass": true,
+      "detail": "Customers have 14 days to return an item. [1]"
+    },
+    {
+      "name": "04 B asking as company A -> 404, and no Redis key touched for A",
+      "pass": true,
+      "detail": "404 set()"
+    },
+    {
+      "name": "05 user with no company asking as A -> 404",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "06 upload bumps A's doc_version and A's next ask is a miss",
+      "pass": true,
+      "detail": "3->4 miss"
+    },
+    {
+      "name": "07 ingest bumps A's doc_version",
+      "pass": true,
+      "detail": "4->6"
+    },
+    {
+      "name": "08 delete bumps A's doc_version and A's next ask is a miss",
+      "pass": true,
+      "detail": "6->7 miss"
+    },
+    {
+      "name": "09 a member cannot set doc_version (could revive stale entries)",
+      "pass": true,
+      "detail": "err=APIError version=7"
+    },
+    {
+      "name": "10 B cannot read A's doc_version (RLS)",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "11 every key of this run carries its own company id, and each entry holds only that company's rows",
+      "pass": true,
+      "detail": "[]"
+    }
+  ]
+}

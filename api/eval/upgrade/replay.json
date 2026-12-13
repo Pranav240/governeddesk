@@ -1,0 +1,506 @@
+{
+  "seed": 12,
+  "n": 100,
+  "items": [
+    {
+      "kind": "new",
+      "id": "d19",
+      "question": "Does Kestrel offer satellite internet for rural homes?"
+    },
+    {
+      "kind": "new",
+      "id": "t30",
+      "question": "How long are account records kept after an account closes?"
+    },
+    {
+      "kind": "new",
+      "id": "t01",
+      "question": "Which cities can get the KB-2000 plan?"
+    },
+    {
+      "kind": "new",
+      "id": "t21",
+      "question": "Can a regular support agent set up a payment plan for an overdue balance?"
+    },
+    {
+      "kind": "new",
+      "id": "d20",
+      "question": "How long after purchase can a phone be unlocked?"
+    },
+    {
+      "kind": "new",
+      "id": "t33",
+      "question": "What does Kestrel Access cost?"
+    },
+    {
+      "kind": "new",
+      "id": "d16",
+      "question": "Does Kestrel offer a monthly discount for military veterans?"
+    },
+    {
+      "kind": "new",
+      "id": "t37",
+      "question": "Does Kestrel Shield work on smart TVs?"
+    },
+    {
+      "kind": "new",
+      "id": "d07",
+      "question": "What installation appointment window is offered on Saturdays?"
+    },
+    {
+      "kind": "new",
+      "id": "t31",
+      "question": "How much is the refer-a-friend credit?"
+    },
+    {
+      "kind": "new",
+      "id": "t27",
+      "question": "What hours is the retention team open?"
+    },
+    {
+      "kind": "new",
+      "id": "t39",
+      "question": "Does Kestrel sell gift cards?"
+    },
+    {
+      "kind": "new",
+      "id": "d09",
+      "question": "How long does a customer have to send the router back after cancelling?"
+    },
+    {
+      "kind": "new",
+      "id": "t08",
+      "question": "How much does a KX-2 mesh extender cost per month?"
+    },
+    {
+      "kind": "new",
+      "id": "d12",
+      "question": "How much is the reconnection fee after paying an overdue balance?"
+    },
+    {
+      "kind": "new",
+      "id": "d06",
+      "question": "A router shows E-417. Can technical support fix it?"
+    },
+    {
+      "kind": "new",
+      "id": "t24",
+      "question": "Can port 25 be unblocked on a home plan?"
+    },
+    {
+      "kind": "new",
+      "id": "t15",
+      "question": "I spilled coffee on the router. Will you replace it for free?"
+    },
+    {
+      "kind": "new",
+      "id": "t34",
+      "question": "What upload speed does the KB-300 plan give?"
+    },
+    {
+      "kind": "new",
+      "id": "t17",
+      "question": "Are outage credits applied automatically?"
+    },
+    {
+      "kind": "new",
+      "id": "t28",
+      "question": "How much credit can a support agent give without approval?"
+    },
+    {
+      "kind": "new",
+      "id": "t18",
+      "question": "How long after an outage can a customer ask for a credit?"
+    },
+    {
+      "kind": "new",
+      "id": "t32",
+      "question": "What discount do seniors get, and on which plans?"
+    },
+    {
+      "kind": "new",
+      "id": "d08",
+      "question": "The technician never showed up for my install. Do I get anything for that?"
+    },
+    {
+      "kind": "new",
+      "id": "d17",
+      "question": "Does Kestrel sell TV channel packages?"
+    },
+    {
+      "kind": "new",
+      "id": "t44",
+      "question": "How much does the Unlimited Plus plan cost per line?"
+    },
+    {
+      "kind": "new",
+      "id": "d02",
+      "question": "What does router code E-205 mean and what should the customer do?"
+    },
+    {
+      "kind": "new",
+      "id": "t26",
+      "question": "A technician has been out twice and my connection still keeps dropping. What happens next?"
+    },
+    {
+      "kind": "new",
+      "id": "d03",
+      "question": "A customer signed up last week and is unhappy. Can they leave without paying a penalty?"
+    },
+    {
+      "kind": "new",
+      "id": "t07",
+      "question": "What is error E-620 and how is it fixed?"
+    },
+    {
+      "kind": "new",
+      "id": "t12",
+      "question": "A KB-2000 customer is moving to a city where KB-2000 isn't sold. What happens to their plan?"
+    },
+    {
+      "kind": "new",
+      "id": "t06",
+      "question": "What does status code E-101 mean?"
+    },
+    {
+      "kind": "new",
+      "id": "t29",
+      "question": "My roommate is an authorized user on the account. Can they cancel the internet?"
+    },
+    {
+      "kind": "new",
+      "id": "t13",
+      "question": "What is the fee if a KR-9 router is never returned?"
+    },
+    {
+      "kind": "new",
+      "id": "d05",
+      "question": "How much does it cost to pay a bill by phone with a live agent?"
+    },
+    {
+      "kind": "new",
+      "id": "d13",
+      "question": "What does it cost to transfer service to a new address Kestrel serves?"
+    },
+    {
+      "kind": "new",
+      "id": "d04",
+      "question": "What is the most a customer can pay in early termination fees?"
+    },
+    {
+      "kind": "new",
+      "id": "d14",
+      "question": "What does a flashing red light on the router mean?"
+    },
+    {
+      "kind": "new",
+      "id": "t02",
+      "question": "My bill went up by fifteen dollars after a year. Why?"
+    },
+    {
+      "kind": "new",
+      "id": "d11",
+      "question": "My internet has been dead for two full days because of your network. Can I get money back?"
+    },
+    {
+      "kind": "new",
+      "id": "t35",
+      "question": "How long is the warranty on the KR-9 router?"
+    },
+    {
+      "kind": "new",
+      "id": "t09",
+      "question": "I'm being deployed overseas with the army and have to cancel. Do I owe the cancellation fee?"
+    },
+    {
+      "kind": "new",
+      "id": "t38",
+      "question": "Can customers pause their internet service while travelling?"
+    },
+    {
+      "kind": "new",
+      "id": "t20",
+      "question": "How long is the grace period before a late fee is added?"
+    },
+    {
+      "kind": "new",
+      "id": "t40",
+      "question": "What is Kestrel's stock ticker symbol?"
+    },
+    {
+      "kind": "new",
+      "id": "t36",
+      "question": "How much does it cost to have a technician install a KX-2 extender?"
+    },
+    {
+      "kind": "new",
+      "id": "t16",
+      "question": "When does planned maintenance happen?"
+    },
+    {
+      "kind": "new",
+      "id": "d15",
+      "question": "How large a bill credit can a team lead give?"
+    },
+    {
+      "kind": "new",
+      "id": "t19",
+      "question": "What happens if I'm two months behind on my internet bill?"
+    },
+    {
+      "kind": "new",
+      "id": "t25",
+      "question": "What does Kestrel Voice cost?"
+    },
+    {
+      "kind": "exact",
+      "id": "t31",
+      "question": "How much is the refer-a-friend credit?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t36",
+      "question": "  how  much  does  it  cost  to  have  a  technician  install  a  kx-2  extender? "
+    },
+    {
+      "kind": "exact",
+      "id": "t28",
+      "question": "How much credit can a support agent give without approval?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "d11",
+      "question": "  my  internet  has  been  dead  for  two  full  days  because  of  your  network.  can  i  get  money  back? "
+    },
+    {
+      "kind": "exact",
+      "id": "t27",
+      "question": "What hours is the retention team open?"
+    },
+    {
+      "kind": "exact",
+      "id": "d07",
+      "question": "What installation appointment window is offered on Saturdays?"
+    },
+    {
+      "kind": "exact",
+      "id": "d12",
+      "question": "How much is the reconnection fee after paying an overdue balance?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "d13",
+      "question": "  what  does  it  cost  to  transfer  service  to  a  new  address  kestrel  serves? "
+    },
+    {
+      "kind": "exact",
+      "id": "t34",
+      "question": "What upload speed does the KB-300 plan give?"
+    },
+    {
+      "kind": "exact",
+      "id": "t15",
+      "question": "I spilled coffee on the router. Will you replace it for free?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t29",
+      "question": "  my  roommate  is  an  authorized  user  on  the  account.  can  they  cancel  the  internet? "
+    },
+    {
+      "kind": "exact",
+      "id": "d20",
+      "question": "How long after purchase can a phone be unlocked?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t06",
+      "question": "  what  does  status  code  e-101  mean? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t02",
+      "question": "  my  bill  went  up  by  fifteen  dollars  after  a  year.  why? "
+    },
+    {
+      "kind": "exact",
+      "id": "t01",
+      "question": "Which cities can get the KB-2000 plan?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "d15",
+      "question": "  how  large  a  bill  credit  can  a  team  lead  give? "
+    },
+    {
+      "kind": "exact",
+      "id": "t21",
+      "question": "Can a regular support agent set up a payment plan for an overdue balance?"
+    },
+    {
+      "kind": "exact",
+      "id": "d16",
+      "question": "Does Kestrel offer a monthly discount for military veterans?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t07",
+      "question": "  what  is  error  e-620  and  how  is  it  fixed? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t44",
+      "question": "  how  much  does  the  unlimited  plus  plan  cost  per  line? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "d03",
+      "question": "  a  customer  signed  up  last  week  and  is  unhappy.  can  they  leave  without  paying  a  penalty? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t25",
+      "question": "  what  does  kestrel  voice  cost? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "d14",
+      "question": "  what  does  a  flashing  red  light  on  the  router  mean? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t12",
+      "question": "  a  kb-2000  customer  is  moving  to  a  city  where  kb-2000  isn't  sold.  what  happens  to  their  plan? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "d04",
+      "question": "  what  is  the  most  a  customer  can  pay  in  early  termination  fees? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t19",
+      "question": "  what  happens  if  i'm  two  months  behind  on  my  internet  bill? "
+    },
+    {
+      "kind": "exact",
+      "id": "t08",
+      "question": "How much does a KX-2 mesh extender cost per month?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t26",
+      "question": "  a  technician  has  been  out  twice  and  my  connection  still  keeps  dropping.  what  happens  next? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "d02",
+      "question": "  what  does  router  code  e-205  mean  and  what  should  the  customer  do? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t40",
+      "question": "  what  is  kestrel's  stock  ticker  symbol? "
+    },
+    {
+      "kind": "exact",
+      "id": "d19",
+      "question": "Does Kestrel offer satellite internet for rural homes?"
+    },
+    {
+      "kind": "exact",
+      "id": "t39",
+      "question": "Does Kestrel sell gift cards?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t13",
+      "question": "  what  is  the  fee  if  a  kr-9  router  is  never  returned? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t35",
+      "question": "  how  long  is  the  warranty  on  the  kr-9  router? "
+    },
+    {
+      "kind": "exact",
+      "id": "t18",
+      "question": "How long after an outage can a customer ask for a credit?"
+    },
+    {
+      "kind": "exact",
+      "id": "d06",
+      "question": "A router shows E-417. Can technical support fix it?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t20",
+      "question": "  how  long  is  the  grace  period  before  a  late  fee  is  added? "
+    },
+    {
+      "kind": "exact",
+      "id": "t37",
+      "question": "Does Kestrel Shield work on smart TVs?"
+    },
+    {
+      "kind": "exact",
+      "id": "t17",
+      "question": "Are outage credits applied automatically?"
+    },
+    {
+      "kind": "exact",
+      "id": "d17",
+      "question": "Does Kestrel sell TV channel packages?"
+    },
+    {
+      "kind": "exact",
+      "id": "d08",
+      "question": "The technician never showed up for my install. Do I get anything for that?"
+    },
+    {
+      "kind": "exact",
+      "id": "t32",
+      "question": "What discount do seniors get, and on which plans?"
+    },
+    {
+      "kind": "exact",
+      "id": "t24",
+      "question": "Can port 25 be unblocked on a home plan?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t38",
+      "question": "  can  customers  pause  their  internet  service  while  travelling? "
+    },
+    {
+      "kind": "exact",
+      "id": "d09",
+      "question": "How long does a customer have to send the router back after cancelling?"
+    },
+    {
+      "kind": "exact",
+      "id": "t33",
+      "question": "What does Kestrel Access cost?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t16",
+      "question": "  when  does  planned  maintenance  happen? "
+    },
+    {
+      "kind": "case_spacing",
+      "id": "t09",
+      "question": "  i'm  being  deployed  overseas  with  the  army  and  have  to  cancel.  do  i  owe  the  cancellation  fee? "
+    },
+    {
+      "kind": "exact",
+      "id": "t30",
+      "question": "How long are account records kept after an account closes?"
+    },
+    {
+      "kind": "case_spacing",
+      "id": "d05",
+      "question": "  how  much  does  it  cost  to  pay  a  bill  by  phone  with  a  live  agent? "
+    }
+  ]
+}

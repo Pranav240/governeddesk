@@ -1,0 +1,116 @@
+{
+    "source":  "az containerapp logs show --type system --tail 300 (Azure Container Apps system events, gd-api-azure)",
+    "collected_at":  "2026-12-13T18:52:49.7868789Z",
+    "events":  [
+                   {
+                       "time":  "2026-12-13 17:14:24.182420919 +0000 UTC",
+                       "reason":  "ContainerStarted",
+                       "msg":  "Started container \u0027gd-api-azure\u0027"
+                   },
+                   {
+                       "time":  "2026-12-13 17:18:43 +0000 UTC",
+                       "reason":  "KEDAScaleTargetDeactivated",
+                       "msg":  "Deactivated apps/v1.Deployment k8se-apps/gd-api-azure--9q6m1dj from 1 to 0"
+                   },
+                   {
+                       "time":  "2026-12-13 17:42:25 +0000 UTC",
+                       "reason":  "AssigningReplica",
+                       "msg":  "Replica \u0027gd-api-azure--9q6m1dj-75c94878b-9xt4d\u0027 has been scheduled to run on a node."
+                   },
+                   {
+                       "time":  "2026-12-13 17:43:01.1751276 +0000 UTC",
+                       "reason":  "PulledImage",
+                       "msg":  "Successfully pulled image \"ghcr.io/pranav240/governeddesk-api:phase7\" in 32.39s. Image size: 566231040 bytes."
+                   },
+                   {
+                       "time":  "2026-12-13 17:43:03.3943978 +0000 UTC",
+                       "reason":  "ContainerStarted",
+                       "msg":  "Started container \u0027gd-api-azure\u0027"
+                   },
+                   {
+                       "time":  "2026-12-13 17:48:13 +0000 UTC",
+                       "reason":  "KEDAScaleTargetDeactivated",
+                       "msg":  "Deactivated apps/v1.Deployment k8se-apps/gd-api-azure--9q6m1dj from 1 to 0"
+                   },
+                   {
+                       "time":  "2026-12-13 18:04:37 +0000 UTC",
+                       "reason":  "KEDAScaleTargetActivated",
+                       "msg":  "Scaled apps/v1.Deployment k8se-apps/gd-api-azure--9q6m1dj from 0 to 1, triggered by s0-upstream_rq_total"
+                   },
+                   {
+                       "time":  "2026-12-13 18:04:37 +0000 UTC",
+                       "reason":  "AssigningReplica",
+                       "msg":  "Replica \u0027gd-api-azure--9q6m1dj-75c94878b-kwt7j\u0027 has been scheduled to run on a node."
+                   },
+                   {
+                       "time":  "2026-12-13 18:04:40.4118862 +0000 UTC",
+                       "reason":  "PullingImage",
+                       "msg":  "Pulling image \u0027ghcr.io/pranav240/governeddesk-api:phase7\u0027"
+                   },
+                   {
+                       "time":  "2026-12-13 18:05:25.935018471 +0000 UTC",
+                       "reason":  "PulledImage",
+                       "msg":  "Successfully pulled image \"ghcr.io/pranav240/governeddesk-api:phase7\" in 44.90s. Image size: 566231040 bytes."
+                   },
+                   {
+                       "time":  "2026-12-13 18:05:28.1107463 +0000 UTC",
+                       "reason":  "ContainerStarted",
+                       "msg":  "Started container \u0027gd-api-azure\u0027"
+                   },
+                   {
+                       "time":  "2026-12-13 18:11:13 +0000 UTC",
+                       "reason":  "KEDAScaleTargetDeactivated",
+                       "msg":  "Deactivated apps/v1.Deployment k8se-apps/gd-api-azure--9q6m1dj from 1 to 0"
+                   },
+                   {
+                       "time":  "2026-12-13 18:27:14 +0000 UTC",
+                       "reason":  "KEDAScaleTargetActivated",
+                       "msg":  "Scaled apps/v1.Deployment k8se-apps/gd-api-azure--9q6m1dj from 0 to 1, triggered by s0-upstream_rq_total"
+                   },
+                   {
+                       "time":  "2026-12-13 18:27:14 +0000 UTC",
+                       "reason":  "AssigningReplica",
+                       "msg":  "Replica \u0027gd-api-azure--9q6m1dj-75c94878b-qvplx\u0027 has been scheduled to run on a node."
+                   },
+                   {
+                       "time":  "2026-12-13 18:27:16.5830163 +0000 UTC",
+                       "reason":  "PullingImage",
+                       "msg":  "Pulling image \u0027ghcr.io/pranav240/governeddesk-api:phase7\u0027"
+                   },
+                   {
+                       "time":  "2026-12-13 18:27:58.843797757 +0000 UTC",
+                       "reason":  "PulledImage",
+                       "msg":  "Successfully pulled image \"ghcr.io/pranav240/governeddesk-api:phase7\" in 41.85s. Image size: 566231040 bytes."
+                   },
+                   {
+                       "time":  "2026-12-13 18:28:00.8800347 +0000 UTC",
+                       "reason":  "ContainerStarted",
+                       "msg":  "Started container \u0027gd-api-azure\u0027"
+                   },
+                   {
+                       "time":  "2026-12-13 18:34:13 +0000 UTC",
+                       "reason":  "KEDAScaleTargetDeactivated",
+                       "msg":  "Deactivated apps/v1.Deployment k8se-apps/gd-api-azure--9q6m1dj from 1 to 0"
+                   },
+                   {
+                       "time":  "2026-12-13 18:49:43 +0000 UTC",
+                       "reason":  "AssigningReplica",
+                       "msg":  "Replica \u0027gd-api-azure--9q6m1dj-75c94878b-frq8m\u0027 has been scheduled to run on a node."
+                   },
+                   {
+                       "time":  "2026-12-13 18:49:45.572255 +0000 UTC",
+                       "reason":  "PullingImage",
+                       "msg":  "Pulling image \u0027ghcr.io/pranav240/governeddesk-api:phase7\u0027"
+                   },
+                   {
+                       "time":  "2026-12-13 18:50:23.9268353 +0000 UTC",
+                       "reason":  "PulledImage",
+                       "msg":  "Successfully pulled image \"ghcr.io/pranav240/governeddesk-api:phase7\" in 38.03s. Image size: 566231040 bytes."
+                   },
+                   {
+                       "time":  "2026-12-13 18:50:26.1688289 +0000 UTC",
+                       "reason":  "ContainerStarted",
+                       "msg":  "Started container \u0027gd-api-azure\u0027"
+                   }
+               ]
+}

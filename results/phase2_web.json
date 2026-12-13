@@ -1,0 +1,11 @@
+{
+  "phase": 2,
+  "date": "2026-12-12",
+  "playwright": {
+    "expected": 11,
+    "unexpected": 0,
+    "flaky": 0,
+    "skipped": 0
+  },
+  "note": "Ask page on /ask/stream: 8 earlier tests moved to SSE mocks + 3 new (live Unverified then Verified, Retracted, stream breaks off). Source: web/e2e/.results/report.json"
+}

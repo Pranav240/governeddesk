@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { MessageCircleQuestion } from "lucide-react";
 import { getMyCompany } from "@/lib/company";
 import { AskForm } from "@/components/ask-form";
+import { TranscriptsList } from "@/components/transcripts-list";
 import { Loading, PageHeader } from "@/components/page-header";
 
 async function Ask() {
@@ -16,6 +17,7 @@ async function Ask() {
         well, you get &quot;I can&apos;t answer&quot; instead of a guess.
       </PageHeader>
       <AskForm companyId={company.id} userId={userId} />
+      <TranscriptsList companyId={company.id} />
     </>
   );
 }

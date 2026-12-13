@@ -45,6 +45,17 @@ class Settings:
     # Week 11: each Ops agent run is booked at this cost (its per-run spend limit), since its real
     # cost is spent in the Ops service and never comes back to this table.
     ops_run_booked_usd: float
+    # Upgrade phase 3 (app/cache.py). Empty REDIS_URL = no rate limit and no cache (the API still works).
+    redis_url: str | None
+    rate_limit: int  # asks per user per company per window (/ask, /ask/stream, /assist)
+    rate_window_s: int
+    cache_ttl_s: int
+    # Upgrade phase 5 (app/billing.py): Razorpay test mode. Empty key = billing routes answer 503.
+    razorpay_key_id: str | None
+    razorpay_key_secret: str | None
+    razorpay_webhook_secret: str | None
+    # Upgrade phase 6 (app/transcripts.py): MongoDB Atlas. Empty = no transcripts (opt-in per company anyway).
+    mongodb_uri: str | None
 
 
 def _need(name: str) -> str:
@@ -81,4 +92,12 @@ def get_settings() -> Settings:
         daily_budget_usd=float(os.environ.get("DAILY_BUDGET_USD", "0.20")),
         total_budget_usd=float(os.environ.get("TOTAL_BUDGET_USD", "2.00")),
         ops_run_booked_usd=float(os.environ.get("OPS_RUN_BOOKED_USD", "0.05")),
+        redis_url=os.environ.get("REDIS_URL") or None,
+        rate_limit=int(os.environ.get("RATE_LIMIT", "10")),
+        rate_window_s=int(os.environ.get("RATE_WINDOW_S", "60")),
+        cache_ttl_s=int(os.environ.get("CACHE_TTL_S", "86400")),
+        razorpay_key_id=os.environ.get("RAZORPAY_KEY_ID") or None,
+        razorpay_key_secret=os.environ.get("RAZORPAY_KEY_SECRET") or None,
+        razorpay_webhook_secret=os.environ.get("RAZORPAY_WEBHOOK_SECRET") or None,
+        mongodb_uri=os.environ.get("MONGODB_URI") or None,
     )

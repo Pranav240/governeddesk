@@ -14,6 +14,7 @@ log = logging.getLogger(__name__)
 
 MESSAGES = {
     "user_daily_calls": "You have used today's question limit. Try again tomorrow (UTC).",
+    "company_daily_budget": "Your company has used today's budget for its plan. Upgrade, or try again tomorrow (UTC).",
     "daily_budget": "The demo has used today's model budget. Try again tomorrow (UTC).",
     "total_budget": "The demo has used its model budget. Ask the owner to raise it.",
 }

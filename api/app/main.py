@@ -4,12 +4,14 @@ the staff assistant and approval decisions (week 6)."""
 import time
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from . import assist, llm, usage
-from .answer import answer_question, candidates
+from fastapi.concurrency import run_in_threadpool
+
+from . import assist, billing, cache, llm, stream, transcripts, usage
+from .answer import _refusal, _weak, answer_question, candidates, retrieve
 from .ops_client import OpsUnavailable
 from .config import get_settings
 from .ingest import ingest_document
@@ -93,16 +95,82 @@ def _reserve(caller: Caller, company_id: str, route: str) -> int:
         raise HTTPException(429, str(e)) from e
 
 
-@app.post("/ask")
-def ask(body: AskRequest, caller: Caller = Depends(current_user)) -> dict:
-    # Only members get here: RLS hides other companies, so a stranger's row would cost a call.
-    if not assist.role_in(caller.token, caller.user_id, body.company_id):
+def _member(caller: Caller, company_id: str) -> int | None:
+    """Membership check as the user (RLS), before any cache read or model call: the cache skips RLS,
+    so this is what keeps one company out of another's cached results. 404 if not a member.
+    Returns the company's doc_version for the cache key (None when Redis is off: one query as before)."""
+    if not cache.client():
+        if not assist.role_in(caller.token, caller.user_id, company_id):
+            raise HTTPException(404, "Company not found.")
+        return None
+    row = first_row(user_client(caller.token).table("memberships").select("role, companies(doc_version)")
+                    .eq("company_id", company_id).eq("user_id", caller.user_id).maybe_single().execute())
+    if not row or not row.get("companies"):
         raise HTTPException(404, "Company not found.")
+    return int(row["companies"]["doc_version"])
+
+
+def _rate(caller: Caller, company_id: str) -> None:
+    try:
+        cache.check_rate(company_id, caller.user_id)
+    except cache.RateLimited as e:
+        raise HTTPException(429, str(e), headers={"Retry-After": str(e.retry_after_s)}) from e
+
+
+def _retrieve(caller: Caller, company_id: str, question: str, doc_version: int | None):
+    """Rows, mode, cache state (hit / miss / off) and retrieval time in ms."""
+    t = time.perf_counter()
+    if doc_version is not None and (hit := cache.get_retrieval(company_id, doc_version, question)):
+        return hit[0], hit[1], "hit", _ms(t)
+    rows, mode = retrieve(caller.token, company_id, question)
+    if doc_version is not None:
+        cache.put_retrieval(company_id, doc_version, question, rows, mode)
+    return rows, mode, ("off" if doc_version is None else "miss"), _ms(t)
+
+
+@app.post("/ask")
+def ask(body: AskRequest, background: BackgroundTasks, caller: Caller = Depends(current_user)) -> dict:
+    # Only members get here: RLS hides other companies, so a stranger's row would cost a call.
+    doc_version = _member(caller, body.company_id)
+    _rate(caller, body.company_id)
     usage_id = _reserve(caller, body.company_id, "ask")
     started = time.perf_counter()
-    result = answer_question(caller.token, body.company_id, body.question.strip())
+    question = body.question.strip()
+    rows, mode, cache_state, retrieval_ms = _retrieve(caller, body.company_id, question, doc_version)
+    result = answer_question(caller.token, body.company_id, question, retrieved=(rows, mode))
+    result |= {"cache": cache_state, "retrieval_ms": retrieval_ms}
     usage.record(usage_id, (result.get("usage") or {}).get("cost_usd"), usage.ask_outcome(result), _ms(started))
+    background.add_task(transcripts.save, body.company_id, caller.user_id, question, result)  # after the reply; opt-in
     return result
+
+
+@app.post("/ask/stream")
+async def ask_stream(body: AskRequest, background: BackgroundTasks, caller: Caller = Depends(current_user)):
+    """/ask as Server-Sent Events (app/stream.py). Membership, the caps and gate 1 run before the
+    stream opens, so their errors are normal HTTP errors and a weak match never calls the model."""
+    doc_version = await run_in_threadpool(_member, caller, body.company_id)
+    await run_in_threadpool(_rate, caller, body.company_id)
+    usage_id = await run_in_threadpool(_reserve, caller, body.company_id, "ask")
+    started = time.perf_counter()
+    question = body.question.strip()
+    try:
+        rows, mode, cache_state, retrieval_ms = await run_in_threadpool(
+            _retrieve, caller, body.company_id, question, doc_version)
+    except Exception:
+        usage.record(usage_id, 0.0, "error:retrieval", _ms(started))
+        raise
+    if _weak(rows, mode):
+        result = {**_refusal("weak_match", rows, started, mode), "status": "refused",
+                  "cache": cache_state, "retrieval_ms": retrieval_ms}
+        await run_in_threadpool(usage.record, usage_id, 0.0, usage.ask_outcome(result), _ms(started))
+        background.add_task(transcripts.save, body.company_id, caller.user_id, question, result)
+        return stream.response(stream.single_event(result))
+    # The transcript (opt-in) is saved after the stream ends, from the done event the client got.
+    final: dict = {}
+    background.add_task(lambda: transcripts.save(body.company_id, caller.user_id, question, final.get("result")))
+    return stream.response(stream.answer_events(rows, mode, question, usage_id, started,
+                                                extra={"cache": cache_state, "retrieval_ms": retrieval_ms},
+                                                final=final))
 
 
 class SearchRequest(BaseModel):
@@ -140,6 +208,7 @@ def assist_route(body: AssistRequest, caller: Caller = Depends(current_user)) ->
     """Week 6: the agent answers, sends to the Ops agent, or hands to a human. Stored for the team."""
     if not assist.role_in(caller.token, caller.user_id, body.company_id):
         raise HTTPException(404, "Company not found.")
+    _rate(caller, body.company_id)  # same per-user window as /ask (upgrade phase 3); no cache here
     email = (body.customer_email or "").strip() or None
     usage_id = _reserve(caller, body.company_id, "assist")
     started = time.perf_counter()
@@ -180,3 +249,109 @@ def decide_request(request_id: str, body: DecisionRequest, caller: Caller = Depe
                              body.edited_reply, body.confirm_duplicate)
     except assist.DecisionError as e:
         raise HTTPException(e.status, str(e)) from e
+
+
+# ---- Upgrade phase 5: plans and payments (Razorpay test mode, app/billing.py) ----
+
+class CompanyRequest(BaseModel):
+    company_id: str
+
+
+class VerifyRequest(BaseModel):
+    company_id: str
+    razorpay_order_id: str = Field(max_length=64)
+    razorpay_payment_id: str = Field(max_length=64)
+    razorpay_signature: str = Field(max_length=128)
+
+
+def _admin(caller: Caller, company_id: str) -> None:
+    """Admins only, checked as the user (RLS). Not a member -> 404, other roles -> 403."""
+    role = assist.role_in(caller.token, caller.user_id, company_id)
+    if not role:
+        raise HTTPException(404, "Company not found.")
+    if role != "admin":
+        raise HTTPException(403, "Only admins can change the plan.")
+
+
+def _billing(fn, *args):
+    try:
+        return fn(*args)
+    except billing.BillingError as e:
+        raise HTTPException(e.status, str(e)) from e
+
+
+@app.post("/billing/checkout")
+def billing_checkout(body: CompanyRequest, caller: Caller = Depends(current_user)) -> dict:
+    _admin(caller, body.company_id)
+    _rate(caller, body.company_id)
+    return _billing(billing.create_order, body.company_id, caller.user_id)
+
+
+@app.post("/billing/verify")
+def billing_verify(body: VerifyRequest, caller: Caller = Depends(current_user)) -> dict:
+    _admin(caller, body.company_id)
+    result = _billing(billing.verify_checkout, body.company_id, body.razorpay_order_id,
+                      body.razorpay_payment_id, body.razorpay_signature)
+    return {"result": result, "plan": billing.plan_of(body.company_id)}
+
+
+@app.post("/billing/downgrade")
+def billing_downgrade(body: CompanyRequest, caller: Caller = Depends(current_user)) -> dict:
+    _admin(caller, body.company_id)
+    billing.downgrade(body.company_id)
+    return {"plan": billing.plan_of(body.company_id)}
+
+
+@app.post("/billing/webhook")
+async def billing_webhook(request: Request) -> dict:
+    """No login: Razorpay calls this. Trust comes only from the HMAC signature over the raw body."""
+    raw = await request.body()
+    result = await run_in_threadpool(_billing, billing.handle_webhook, raw,
+                                     request.headers.get("x-razorpay-signature", ""),
+                                     request.headers.get("x-razorpay-event-id", ""))
+    return {"result": result}
+
+
+# ---- Upgrade phase 6: Ask transcripts in MongoDB (opt-in per company, app/transcripts.py) ----
+
+class TranscriptSettings(BaseModel):
+    company_id: str
+    enabled: bool
+
+
+def _transcripts(fn, *args):
+    try:
+        return fn(*args)
+    except transcripts.Unavailable as e:
+        raise HTTPException(503, "Transcripts are unavailable right now (MongoDB).") from e
+
+
+@app.get("/transcripts")
+def transcripts_list(company_id: str, limit: int = Query(default=20, ge=1, le=50),
+                     caller: Caller = Depends(current_user)) -> dict:
+    """The caller's own transcripts in this company (never other members'), newest first."""
+    if not assist.role_in(caller.token, caller.user_id, company_id):
+        raise HTTPException(404, "Company not found.")
+    if not transcripts.configured():
+        return {"configured": False, "enabled": False, "items": []}
+    return {"configured": True, "enabled": _transcripts(transcripts.enabled, company_id),
+            "items": _transcripts(transcripts.list_own, company_id, caller.user_id, limit)}
+
+
+@app.post("/transcripts/settings")
+def transcripts_settings(body: TranscriptSettings, caller: Caller = Depends(current_user)) -> dict:
+    role = assist.role_in(caller.token, caller.user_id, body.company_id)
+    if not role:
+        raise HTTPException(404, "Company not found.")
+    if role != "admin":
+        raise HTTPException(403, "Only admins can turn transcripts on or off.")
+    _transcripts(transcripts.set_enabled, body.company_id, caller.user_id, body.enabled)
+    return {"enabled": _transcripts(transcripts.enabled, body.company_id)}
+
+
+@app.post("/transcripts/clear")
+def transcripts_clear(body: CompanyRequest, caller: Caller = Depends(current_user)) -> dict:
+    """Delete the caller's own transcripts in this company."""
+    if not assist.role_in(caller.token, caller.user_id, body.company_id):
+        raise HTTPException(404, "Company not found.")
+    return {"deleted": _transcripts(transcripts.clear_own, body.company_id, caller.user_id)}

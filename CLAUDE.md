@@ -50,7 +50,7 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 
 ## Layout
 - `supabase/migrations/` SQL migrations (week 1: `20261127000000_foundation.sql`)
-- `scripts/rls-test.mjs` RLS isolation test (52 checks since week 12, throwaway users, cleans up)
+- `scripts/rls-test.mjs` RLS isolation test (71 checks since upgrade phase 5, throwaway users, cleans up; `--out <file>` saves results)
 - `scripts/storage-limits-test.mjs` bucket size/type limits, bypassing the web form (`npm run test:storage`)
 - `web/` Next.js app (from the `with-supabase` example)
 - `api/` FastAPI service: ingestion + cited answers (`api/README.md`); eval in `api/eval/`
@@ -100,6 +100,12 @@ Every tool needs a real job and a measured result, or it does not go on the resu
   (commit 95aed9b). Ask may map items to policy categories; Brightcart Ask eval
   `api/eval/kb_ask_eval.py --kb <Ops repo>/retrieval/kb` and agent eval `--docs-a <kb> --repeat N`.
   Write-up: `docs/eval-week13-fixes.md`, decision 25.
+- Upgrade (branch `feat/fullstack-upgrade`, plan `PLAN_UPGRADE.md`, numbers in `results/`): streaming `/ask/stream`,
+  Redis rate limit + per-company cache (`api/app/cache.py`), Google sign-in + invites (migration 20261213000000),
+  Razorpay test-mode billing (`api/app/billing.py`, migration 20261213100000; Stripe is invite-only in India).
+  Ask transcripts in MongoDB Atlas, opt-in per company (`api/app/transcripts.py`, `eval/transcript_isolation.py`,
+  decision 27). Phase 7: Azure Container Apps comparison (deleted after; `docs/eval-upgrade-phase7-azure.md`,
+  decision 28). PR CI: `.github/workflows/pr-ci.yml` (RLS suite on a local Supabase, no secrets).
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

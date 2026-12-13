@@ -1,0 +1,31 @@
+{
+  "what": "Upgrade phase 8: test counts at the end of the upgrade",
+  "date_utc": "2026-12-13T19:18:29.287Z",
+  "commit": "f9cee07",
+  "api_pytest": {
+    "passed": 165,
+    "failed": 0,
+    "exit": 0
+  },
+  "rls_isolation": {
+    "passed": 71,
+    "failed": 0,
+    "exit": 0
+  },
+  "storage_limits": {
+    "passed": 4,
+    "failed": 0,
+    "exit": 0
+  },
+  "webhooks": {
+    "passed": 12,
+    "failed": 0,
+    "exit": 0
+  },
+  "playwright_last_local_run": {
+    "passed": 19,
+    "failed": 0,
+    "flaky": 0,
+    "started": "2026-12-13T13:10:43.251Z"
+  }
+}

@@ -173,9 +173,12 @@ def _source(n: int, row: dict) -> dict:
     }
 
 
-def answer_question(token: str, company_id: str, question: str) -> dict:
+def answer_question(token: str, company_id: str, question: str,
+                    retrieved: tuple[list[dict], str] | None = None) -> dict:
+    """retrieved: rows and mode already fetched (upgrade phase 3: from the cache or a fresh search);
+    None = search now. Same gates either way."""
     started = time.perf_counter()
-    rows, mode = retrieve(token, company_id, question)
+    rows, mode = retrieved if retrieved is not None else retrieve(token, company_id, question)
 
     # Gate 1: weak retrieval -> refuse without calling the model.
     if _weak(rows, mode):
