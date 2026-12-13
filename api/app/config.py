@@ -54,6 +54,8 @@ class Settings:
     razorpay_key_id: str | None
     razorpay_key_secret: str | None
     razorpay_webhook_secret: str | None
+    # Upgrade phase 6 (app/transcripts.py): MongoDB Atlas. Empty = no transcripts (opt-in per company anyway).
+    mongodb_uri: str | None
 
 
 def _need(name: str) -> str:
@@ -97,4 +99,5 @@ def get_settings() -> Settings:
         razorpay_key_id=os.environ.get("RAZORPAY_KEY_ID") or None,
         razorpay_key_secret=os.environ.get("RAZORPAY_KEY_SECRET") or None,
         razorpay_webhook_secret=os.environ.get("RAZORPAY_WEBHOOK_SECRET") or None,
+        mongodb_uri=os.environ.get("MONGODB_URI") or None,
     )

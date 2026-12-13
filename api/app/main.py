@@ -4,13 +4,13 @@ the staff assistant and approval decisions (week 6)."""
 import time
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from fastapi.concurrency import run_in_threadpool
 
-from . import assist, billing, cache, llm, stream, usage
+from . import assist, billing, cache, llm, stream, transcripts, usage
 from .answer import _refusal, _weak, answer_question, candidates, retrieve
 from .ops_client import OpsUnavailable
 from .config import get_settings
@@ -129,7 +129,7 @@ def _retrieve(caller: Caller, company_id: str, question: str, doc_version: int |
 
 
 @app.post("/ask")
-def ask(body: AskRequest, caller: Caller = Depends(current_user)) -> dict:
+def ask(body: AskRequest, background: BackgroundTasks, caller: Caller = Depends(current_user)) -> dict:
     # Only members get here: RLS hides other companies, so a stranger's row would cost a call.
     doc_version = _member(caller, body.company_id)
     _rate(caller, body.company_id)
@@ -140,11 +140,12 @@ def ask(body: AskRequest, caller: Caller = Depends(current_user)) -> dict:
     result = answer_question(caller.token, body.company_id, question, retrieved=(rows, mode))
     result |= {"cache": cache_state, "retrieval_ms": retrieval_ms}
     usage.record(usage_id, (result.get("usage") or {}).get("cost_usd"), usage.ask_outcome(result), _ms(started))
+    background.add_task(transcripts.save, body.company_id, caller.user_id, question, result)  # after the reply; opt-in
     return result
 
 
 @app.post("/ask/stream")
-async def ask_stream(body: AskRequest, caller: Caller = Depends(current_user)):
+async def ask_stream(body: AskRequest, background: BackgroundTasks, caller: Caller = Depends(current_user)):
     """/ask as Server-Sent Events (app/stream.py). Membership, the caps and gate 1 run before the
     stream opens, so their errors are normal HTTP errors and a weak match never calls the model."""
     doc_version = await run_in_threadpool(_member, caller, body.company_id)
@@ -162,9 +163,14 @@ async def ask_stream(body: AskRequest, caller: Caller = Depends(current_user)):
         result = {**_refusal("weak_match", rows, started, mode), "status": "refused",
                   "cache": cache_state, "retrieval_ms": retrieval_ms}
         await run_in_threadpool(usage.record, usage_id, 0.0, usage.ask_outcome(result), _ms(started))
+        background.add_task(transcripts.save, body.company_id, caller.user_id, question, result)
         return stream.response(stream.single_event(result))
+    # The transcript (opt-in) is saved after the stream ends, from the done event the client got.
+    final: dict = {}
+    background.add_task(lambda: transcripts.save(body.company_id, caller.user_id, question, final.get("result")))
     return stream.response(stream.answer_events(rows, mode, question, usage_id, started,
-                                                extra={"cache": cache_state, "retrieval_ms": retrieval_ms}))
+                                                extra={"cache": cache_state, "retrieval_ms": retrieval_ms},
+                                                final=final))
 
 
 class SearchRequest(BaseModel):
@@ -304,3 +310,48 @@ async def billing_webhook(request: Request) -> dict:
                                      request.headers.get("x-razorpay-signature", ""),
                                      request.headers.get("x-razorpay-event-id", ""))
     return {"result": result}
+
+
+# ---- Upgrade phase 6: Ask transcripts in MongoDB (opt-in per company, app/transcripts.py) ----
+
+class TranscriptSettings(BaseModel):
+    company_id: str
+    enabled: bool
+
+
+def _transcripts(fn, *args):
+    try:
+        return fn(*args)
+    except transcripts.Unavailable as e:
+        raise HTTPException(503, "Transcripts are unavailable right now (MongoDB).") from e
+
+
+@app.get("/transcripts")
+def transcripts_list(company_id: str, limit: int = Query(default=20, ge=1, le=50),
+                     caller: Caller = Depends(current_user)) -> dict:
+    """The caller's own transcripts in this company (never other members'), newest first."""
+    if not assist.role_in(caller.token, caller.user_id, company_id):
+        raise HTTPException(404, "Company not found.")
+    if not transcripts.configured():
+        return {"configured": False, "enabled": False, "items": []}
+    return {"configured": True, "enabled": _transcripts(transcripts.enabled, company_id),
+            "items": _transcripts(transcripts.list_own, company_id, caller.user_id, limit)}
+
+
+@app.post("/transcripts/settings")
+def transcripts_settings(body: TranscriptSettings, caller: Caller = Depends(current_user)) -> dict:
+    role = assist.role_in(caller.token, caller.user_id, body.company_id)
+    if not role:
+        raise HTTPException(404, "Company not found.")
+    if role != "admin":
+        raise HTTPException(403, "Only admins can turn transcripts on or off.")
+    _transcripts(transcripts.set_enabled, body.company_id, caller.user_id, body.enabled)
+    return {"enabled": _transcripts(transcripts.enabled, body.company_id)}
+
+
+@app.post("/transcripts/clear")
+def transcripts_clear(body: CompanyRequest, caller: Caller = Depends(current_user)) -> dict:
+    """Delete the caller's own transcripts in this company."""
+    if not assist.role_in(caller.token, caller.user_id, body.company_id):
+        raise HTTPException(404, "Company not found.")
+    return {"deleted": _transcripts(transcripts.clear_own, body.company_id, caller.user_id)}
