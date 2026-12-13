@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { BookOpen, FileText, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { BookOpen, CreditCard, FileText, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { getMyCompany } from "@/lib/company";
 import { UploadDocumentForm } from "@/components/upload-document-form";
 import { DeleteDocumentButton } from "@/components/delete-document-button";
@@ -10,6 +10,7 @@ import { Notice } from "@/components/notice";
 import { StatusBadge } from "@/components/status-badge";
 import { InviteForm } from "@/components/invite-form";
 import { RevokeInviteButton } from "@/components/revoke-invite-button";
+import { PlanPanel } from "@/components/plan-panel";
 
 type Doc = {
   id: string;
@@ -48,6 +49,16 @@ async function Documents() {
           .order("created_at", { ascending: false })
       ).data ?? []) as OpenInvite[])
     : [];
+
+  // Upgrade phase 5: plan and limits (members read their company; plan_limits is readable to signed-in users).
+  const billing = canDelete && !company.isDemo
+    ? await Promise.all([
+        supabase.from("companies").select("plan").eq("id", company.id).single(),
+        supabase.from("plan_limits").select("plan, daily_usd, price_paise").order("price_paise"),
+      ])
+    : null;
+  const plan = (billing?.[0].data?.plan as string | undefined) ?? "free";
+  const limits = (billing?.[1].data ?? []) as { plan: string; daily_usd: number; price_paise: number }[];
 
   return (
     <>
@@ -124,6 +135,12 @@ async function Documents() {
           </ul>
         )}
       </Panel>
+
+      {billing && (
+        <Panel title="Plan" marker={<CreditCard className="size-4" aria-hidden />}>
+          <PlanPanel companyId={company.id} plan={plan} limits={limits} />
+        </Panel>
+      )}
 
       {canDelete && !company.isDemo && (
         <Panel title="Invite people" marker={<UserPlus className="size-4" aria-hidden />}>
