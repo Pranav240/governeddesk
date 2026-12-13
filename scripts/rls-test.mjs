@@ -1,6 +1,6 @@
 // GovernedDesk: Row Level Security test against your real Supabase project.
 // Run from the repo root:  npm run test:rls
-// Creates 6 throwaway users and up to 6 companies, runs 66 checks, then deletes everything.
+// Creates 6 throwaway users and up to 6 companies, runs 71 checks, then deletes everything.
 
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
@@ -355,6 +355,32 @@ try {
   const r66a = await a.client.from('invites').delete().eq('id', invH.data).select('id');
   check('66 B cannot revoke A invites; admin A can',
     (r66b.data?.length ?? 0) === 0 && hStill.data?.length === 1 && r66a.data?.length === 1, JSON.stringify(r66a.error));
+
+  // ---- upgrade phase 5: plans and payments (written only by the API) ----
+  const planOf = async (id) => (await admin.from('companies').select('plan').eq('id', id).single()).data?.plan;
+  const r67 = await a.client.from('companies').update({ plan: 'pro' }).eq('id', coA).select();
+  check("67 Admin A cannot change own company's plan", (r67.data?.length ?? 0) === 0 && (await planOf(coA)) === 'free',
+    JSON.stringify(r67.data ?? r67.error));
+  const orderId = `order_rls_${run}`;
+  const ord = await admin.from('billing_orders').insert({ order_id: orderId, company_id: coA, plan: 'pro', amount_paise: 49900, created_by: a.id });
+  if (ord.error) throw new Error(`seed billing order: ${ord.error.message}`);
+  const r68 = await a.client.from('billing_orders').select('order_id').eq('company_id', coA);
+  check('68 Admin A reads own billing orders; B cannot',
+    r68.data?.length === 1 && none(await b.client.from('billing_orders').select('order_id').eq('company_id', coA)),
+    JSON.stringify(r68.data ?? r68.error));
+  check('69 Agent C cannot read company A billing orders (admins only)',
+    none(await c.client.from('billing_orders').select('order_id').eq('company_id', coA)));
+  const r70a = await a.client.from('billing_events').select('event_id');
+  const r70b = await a.client.from('billing_orders').insert({ order_id: `order_fake_${run}`, company_id: coA, plan: 'pro', amount_paise: 1 });
+  const r70c = await a.client.rpc('apply_paid_order', { p_event_id: `evt_rls_${run}`, p_event_type: 'order.paid',
+    p_order_id: orderId, p_payment_id: 'pay_x', p_amount_paise: 49900 });
+  check('70 Users cannot read billing events, write orders or mark an order paid',
+    !!r70a.error && !!r70b.error && !!r70c.error && (await planOf(coA)) === 'free');
+  const r71a = await a.client.from('plan_limits').select('plan');
+  const r71b = await a.client.from('plan_limits').update({ daily_usd: 99 }).eq('plan', 'free').select();
+  const freeCap = (await admin.from('plan_limits').select('daily_usd').eq('plan', 'free').single()).data?.daily_usd;
+  check('71 Users read plan prices but cannot change them',
+    r71a.data?.length === 2 && (r71b.data?.length ?? 0) === 0 && Number(freeCap) === 0.1, JSON.stringify(r71b.error ?? r71b.data));
 
   // ---- company limit: max 3 as admin (A already has 1) ----
   for (const n of [2, 3]) {
