@@ -260,9 +260,10 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
   - warm `/search` p50 Azure ~250 ms, Cloud Run ~410 ms (cause not proven); `/health` about equal
   - user B searching company A: 0 chunks on both, 3/3 runs
   - Azure copy had no secret key and no model key; resource group deleted; decision 28
-- [ ] Phase 8: done except the demo GIF.
+- [x] Phase 8 (2026-12-14).
   - PR CI `.github/workflows/pr-ci.yml`: green on GitHub; fails unless RLS 71 (local Supabase) and Playwright 19
   - `scripts/test-counts.mjs` -> `results/phase8_tests.json` (API 165, RLS 71, storage 4, webhooks 12)
   - `scripts/results-table.mjs` -> `results/TABLE.md` and the README table (between markers)
   - README: upgrade section (MongoDB a design choice, Razorpay replaced Stripe, missed targets shown)
-  - open: demo GIF (needs real streamed asks: model spend and a raised local cap)
+  - demo GIF `docs/demo-ask-stream.gif` (local app, 3 real asks: 2 Verified, 1 Not in Policy; recorded twice to
+    fix framing, 6 asks $0.000824 in total; local API cap raised in its own process only, live cap unchanged)

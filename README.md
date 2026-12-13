@@ -8,6 +8,11 @@ cover it. Risky actions (refunds, cancellations) pause until a person approves, 
 budget ($2.00 cap, kept on purpose), so it refuses questions until the owner raises the cap.
 All demo data is synthetic.
 
+![Ask page: answers stream in as Unverified, then turn Verified once every citation checks out; a question the policy does not cover is refused](docs/demo-ask-stream.gif)
+
+*Local app, real model calls (Claude Haiku 5.5), made-up Pebble & Pine returns policy from
+`docs/pilot-samples`. Recorded with `web/scripts/record-demo.mjs`.*
+
 Portfolio project by Pranav Thota, built in 13 weekly steps. Every tool below had a job and a
 measured result; the numbers, the failures and the trade-offs are in [`docs/`](docs/).
 
