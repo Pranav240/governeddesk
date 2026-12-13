@@ -103,6 +103,8 @@ Every tool needs a real job and a measured result, or it does not go on the resu
 - Upgrade (branch `feat/fullstack-upgrade`, plan `PLAN_UPGRADE.md`, numbers in `results/`): streaming `/ask/stream`,
   Redis rate limit + per-company cache (`api/app/cache.py`), Google sign-in + invites (migration 20261213000000),
   Razorpay test-mode billing (`api/app/billing.py`, migration 20261213100000; Stripe is invite-only in India).
+  Ask transcripts in MongoDB Atlas, opt-in per company (`api/app/transcripts.py`, `eval/transcript_isolation.py`,
+  decision 27).
 - `docs/decisions.md` design decisions and why
 
 ## Security rules

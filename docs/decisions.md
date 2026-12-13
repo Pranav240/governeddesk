@@ -615,3 +615,20 @@ The plan listed some tools that never got a real job. Rule: no job and no measur
   policy categories and declines when none fits (28/28 over 2 runs of the 14 category questions), so the
   `/ask` rule was not copied into its prompt.
 
+
+## 27. Upgrade phase 6: Ask transcripts in MongoDB, opt-in per company
+
+- **Job:** let a person see their own past Ask questions and answers on any device, and show a document
+  store kept tenant-safe without Row Level Security.
+- **Choice:** MongoDB Atlas free M0 (AWS Mumbai), off by default. An admin turns it on for their company;
+  then each `/ask` and `/ask/stream` result is saved after the reply (background task) and kept 30 days
+  (TTL index). Users read and clear only their own; source titles are kept, policy text is not.
+- **Isolation:** `api/app/transcripts.py` `TenantCollection` is the only way in: it needs a company id,
+  stamps it on every write and wraps every filter in `$and` with it. Membership is checked as the user
+  (RLS) before any call. 18 offline tests (mongomock) and 11 live checks (`eval/transcript_isolation.py`).
+- **Decision 22 still holds by default:** questions are stored only after an admin opts in; the pilot
+  guide's promise is true for every company that has not.
+- **Honest note:** a design choice, not a need. Postgres with RLS would hold these just as well.
+- **Weak points:** deleting a user or company in Supabase does not delete their transcripts (the 30-day
+  TTL removes them); the Atlas user is limited to one database and the laptop's IP, so the deployed API
+  cannot use it until Cloud Run's egress is allowed.

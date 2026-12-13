@@ -237,4 +237,18 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
   - real Checkout payment by hand: order -> paid in 36 s, /billing/verify checked signature + payment, upgraded once
   - RLS **71/71** twice (5 new); API 147/147 (23 new); Playwright 17/17
   - existing companies start on free: $0.10/day each (about 2 Assistant runs at the $0.05 booking)
-- [ ] Phases 6-8
+- [x] Phase 6, MongoDB Atlas M0 (AWS Mumbai) transcripts, **opt-in per company** (your choice 2026-12-13:
+  decision 22 / pilot guide promise "questions are not stored" holds unless an admin turns it on).
+  `results/phase6_transcripts.json`, `phase6_web.json`, $0 (asks refused by gate 1, no model):
+  - live isolation **11/11**: off by default; only A's admin switches A; B gets 404 on A's list and clear;
+    agent sees only own; clear deletes only own; helper refuses no-company queries and hostile filters;
+    every doc has a company id and no policy text; MongoDB unreachable -> asks still 200
+  - ask ms with MongoDB up 855 / 852 / 783, down 740 / 1,813 / 736 (saves run after the reply; one slow
+    outlier while down, cause not proven)
+  - Atlas user `gd-api`: readWrite on `governeddesk` only (write to another db refused), laptop IP only
+  - problems: client setup (SRV DNS lookup) errors escaped the error handling -> fixed + test; DNS took >2 s
+    -> lookup limit 5 s; the run first got 429 (lifetime $2 cap used up) -> this $0 script raises the cap
+    in its own process only, as phase 3 did
+  - API 165/165 (18 new), RLS 71/71, Playwright 19/19 (2 new), storage 4/4, webhooks 12/12
+  - decision 27 in docs/decisions.md
+- [ ] Phases 7-8

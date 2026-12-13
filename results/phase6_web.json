@@ -1,0 +1,11 @@
+{
+  "phase": 6,
+  "date": "2026-12-13",
+  "playwright": {
+    "expected": 19,
+    "unexpected": 0,
+    "flaky": 0,
+    "skipped": 0
+  },
+  "note": "17 earlier tests + 2 new (saved transcripts list and Clear mine when opted in; nothing shown when not). The Ask mock now answers GET /transcripts separately and does not count it as an ask request. Source: web/e2e/.results/report.json"
+}

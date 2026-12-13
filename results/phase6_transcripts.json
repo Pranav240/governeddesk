@@ -1,0 +1,75 @@
+{
+  "phase": 6,
+  "date": "2026-12-13",
+  "store": "MongoDB Atlas M0 (AWS Mumbai)",
+  "passed": 11,
+  "total": 11,
+  "checks": [
+    {
+      "name": "01 before opt-in an ask stores nothing",
+      "pass": true,
+      "detail": "200 weak_match"
+    },
+    {
+      "name": "02 only A's admin can switch A's transcripts (agent 403, other company 404)",
+      "pass": true,
+      "detail": "403 200 404"
+    },
+    {
+      "name": "03 after opt-in, asks in A are stored with company A and the asker",
+      "pass": true,
+      "detail": "[\"Admin A secret question 1797167162?\", \"Agent C question 1797167162?\"]"
+    },
+    {
+      "name": "04 B cannot list company A's transcripts (404)",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "05 B's own list has B's question and none of A's",
+      "pass": true,
+      "detail": "[\"Company B question 1797167162?\"]"
+    },
+    {
+      "name": "06 agent C in A sees only own transcripts, not admin A's",
+      "pass": true,
+      "detail": "[\"Agent C question 1797167162?\"]"
+    },
+    {
+      "name": "07 C's clear deletes only C's transcripts",
+      "pass": true,
+      "detail": "[\"Admin A secret question 1797167162?\"]"
+    },
+    {
+      "name": "08 B cannot clear company A's transcripts",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "09 the helper refuses a query without a company id and ignores a filter naming another company",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "10 every stored transcript carries a company id, and no policy text",
+      "pass": true,
+      "detail": "2 docs"
+    },
+    {
+      "name": "11 with MongoDB unreachable, asks still answer 200",
+      "pass": true,
+      "detail": "[200, 200, 200]"
+    }
+  ],
+  "ask_ms_mongo_up": [
+    855,
+    852,
+    783
+  ],
+  "ask_ms_mongo_down": [
+    740,
+    1813,
+    736
+  ],
+  "note": "Asks in companies with no documents (gate 1 refusal, no model call, $0). Transcripts are saved by a background task after the reply."
+}
