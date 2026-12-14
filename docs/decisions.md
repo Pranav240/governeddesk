@@ -647,3 +647,9 @@ The plan listed some tools that never got a real job. Rule: no job and no measur
   key); the resource group was deleted after the runs; the free account was never upgraded.
 - **Weak points:** 3 cold samples; Cloud Run's cold start was not re-measured (it was warm), so the
   week 8 figure (17-26 s, deploy rollouts) is the only Cloud Run cold number.
+- **Update 2026-12-14 (live):** the deployed API now uses Redis, MongoDB and Razorpay, with secrets in
+  Secret Manager (asia-south1, gd-api only). Atlas allows `0.0.0.0/0` (no fixed Cloud Run egress without
+  paid Cloud NAT), so the password is the only network lock. Live checks 13/13 at $0
+  (`results/cloud_extras.json`); a real Razorpay test webhook upgraded a company once
+  (`results/cloud_webhook.json`). The retrieval cache stays unproven live: the lifetime cap refuses
+  every ask before it runs.

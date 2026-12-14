@@ -18,6 +18,8 @@ const web6 = R('phase6_web.json');
 const az = R('phase7_azure.json');
 const azEv = R('phase7_azure_events.json');
 const tests = R('phase8_tests.json');
+const live = R('cloud_extras.json');
+const hook = R('cloud_webhook.json');
 
 const s = (ms) => `${(ms / 1000).toFixed(2)} s`;
 const usd = (x) => `$${Number(x).toFixed(6).replace(/0+$/, '').replace(/\.$/, '')}`;
@@ -63,6 +65,14 @@ row('Azure vs Cloud Run checks (incl. user B searching company A = 0 chunks)', '
 row('API tests (offline)', `${base.tests.api_pytest.passed} passed`, `${tests.api_pytest.passed} passed, ${tests.api_pytest.failed} failed`, '`baseline.json`, `phase8_tests.json`');
 row('Storage limits / webhook receiver tests', '-', `${tests.storage_limits.passed}/${tests.storage_limits.passed + tests.storage_limits.failed}, ${tests.webhooks.passed}/${tests.webhooks.passed + tests.webhooks.failed}`, '`phase8_tests.json`');
 row('Web tests (Playwright)', '0', `${web6.playwright.expected} passed, ${web6.playwright.unexpected} failed`, '`phase6_web.json`');
+
+// Live on Cloud Run after the upgrade (Secret Manager): $0 checks and one real Razorpay test payment.
+row('Live API checks: transcripts isolation, test checkout, webhook signature, rate limit', '-', `${live.passed}/${live.passed + live.failed}`,
+  '`cloud_extras.json`');
+const firstHook = hook.events.find((e) => e.event_type !== 'checkout.verify');
+row('Real Razorpay webhook to the live API (test payment)', 'never sent (needed a public URL)',
+  `${hook.razorpay_webhook_events} events; ${firstHook.event_type} upgraded ${firstHook.seconds_after_order} s after the order; others applied once only`,
+  '`cloud_webhook.json`');
 
 // Cold starts (phase 7).
 const cold = az.runs.map((r) => r.cold);
