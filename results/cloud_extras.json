@@ -1,0 +1,74 @@
+{
+  "what": "Upgrade extras: Redis, MongoDB and Razorpay wired into the deployed API",
+  "date_utc": "2026-12-14T04:58:16.886Z",
+  "api": "https://governeddesk-api-qzxsmmcnjq-el.a.run.app",
+  "passed": 13,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "01 A reads own transcripts: MongoDB configured, off by default",
+      "pass": true,
+      "detail": "200 {\"configured\":true,\"enabled\":false,\"items\":[]}"
+    },
+    {
+      "name": "02 B cannot read company A transcripts (404)",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "03 B cannot switch company A transcripts on (404, still off)",
+      "pass": true,
+      "detail": "404 enabled=false"
+    },
+    {
+      "name": "04 A switches A on; company B stays off",
+      "pass": true,
+      "detail": "200 {\"enabled\":true} B=false"
+    },
+    {
+      "name": "05 B cannot clear company A transcripts (404)",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "06 A switches A off again",
+      "pass": true,
+      "detail": "200 {\"enabled\":false}"
+    },
+    {
+      "name": "07 A creates a Razorpay TEST order for company A",
+      "pass": true,
+      "detail": "200 {\"order_id\":\"order_UBnqhb9CSW6792\",\"amount\":49900,\"currency\":\"INR\",\"key_id\":\"rzp_test_UBTFOuXXSiZXRs\"}"
+    },
+    {
+      "name": "08 B cannot start a checkout for company A (404)",
+      "pass": true,
+      "detail": "404"
+    },
+    {
+      "name": "09 unsigned webhook refused (400; was 503 before the secret was set)",
+      "pass": true,
+      "detail": "400"
+    },
+    {
+      "name": "10 B: asks 1-10 pass the rate limit (refused later by the lifetime cap, no Retry-After)",
+      "pass": true,
+      "detail": "[{\"status\":429,\"retryAfter\":null,\"detail\":\"The demo has used its model budget. Ask the owner to raise it.\"},{\"status\":429,\"retryAfter\":null,\"detail\":\"The demo has used its model budget. Ask the owner to raise it.\"},{\"status\":429,\"retryAfter\":null,\"detail\":\"The demo has used its model budget. Ask the"
+    },
+    {
+      "name": "11 B: ask 11 within 60 s is rate-limited (429 + Retry-After)",
+      "pass": true,
+      "detail": "{\"status\":429,\"retryAfter\":\"56\",\"detail\":\"Too many questions. Try again in 56 s.\"}"
+    },
+    {
+      "name": "12 A is not slowed by B's limit (no Retry-After)",
+      "pass": true,
+      "detail": "429 null"
+    },
+    {
+      "name": "13 no model usage recorded for A or B ($0)",
+      "pass": true,
+      "detail": "[]"
+    }
+  ]
+}

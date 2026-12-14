@@ -1,0 +1,29 @@
+{
+  "phase": "extras",
+  "date": "2026-12-14",
+  "provider": "Razorpay test mode (Checkout in the browser, paid by hand with a test method)",
+  "order_id": "order_UBo8flysgNOJoJ",
+  "payment_id": "pay_UBo8rr5HziKi4z",
+  "amount_paise": 49900,
+  "seconds_order_to_paid": 16,
+  "events": [
+    {
+      "event_type": "payment.captured",
+      "result": "upgraded",
+      "seconds_after_order": 16
+    },
+    {
+      "event_type": "order.paid",
+      "result": "already_paid",
+      "seconds_after_order": 16
+    },
+    {
+      "event_type": "checkout.verify",
+      "result": "already_paid",
+      "seconds_after_order": 29
+    }
+  ],
+  "razorpay_webhook_events": 2,
+  "plan_after": "pro",
+  "pass": true
+}

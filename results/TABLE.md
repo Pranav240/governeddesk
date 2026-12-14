@@ -20,6 +20,8 @@
 | API tests (offline) | 90 passed | 165 passed, 0 failed | `baseline.json`, `phase8_tests.json` |
 | Storage limits / webhook receiver tests | - | 4/4, 12/12 | `phase8_tests.json` |
 | Web tests (Playwright) | 0 | 19 passed, 0 failed | `phase6_web.json` |
+| Live API checks: transcripts isolation, test checkout, webhook signature, rate limit | - | 13/13 | `cloud_extras.json` |
+| Real Razorpay webhook to the live API (test payment) | never sent (needed a public URL) | 2 events; payment.captured upgraded 16 s after the order; others applied once only | `cloud_webhook.json` |
 | Azure Container Apps: first request after 21 min idle | - | 56.74 s / 54.85 s / 50.37 s (image pulled each time: 44.9 s / 41.9 s / 38.0 s; first deploy 32.4 s) | `phase7_azure.json` cold, `phase7_azure_events.json` |
 | Cloud Run: first request after 21 min idle | - | 0.18 s / 0.16 s / 0.14 s (not cold: kept warm by the 5-min uptime check) | `phase7_azure.json` cold |
 | Warm /search p50 (ms), Azure vs Cloud Run | 432 / 410 / 400 (Cloud Run) | 255 / 251 / 250 (Azure) | `phase7_azure.json` warm |

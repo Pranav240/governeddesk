@@ -267,3 +267,8 @@ you if a phase would go over. All latency runs use the same 30 queries and the s
   - README: upgrade section (MongoDB a design choice, Razorpay replaced Stripe, missed targets shown)
   - demo GIF `docs/demo-ask-stream.gif` (local app, 3 real asks: 2 Verified, 1 Not in Policy; recorded twice to
     fix framing, 6 asks $0.000824 in total; local API cap raised in its own process only, live cap unchanged)
+- [x] Extras (2026-12-14, branch `upgrade-cloud-extras`): Redis, MongoDB, Razorpay wired into Cloud Run via Secret
+  Manager (`scripts/gcp-set-upgrade-secrets.ps1`); live checks `scripts/cloud-upgrade-check.mjs` 13/13 at $0
+  (`results/cloud_extras.json`); real Razorpay test webhook: payment.captured upgraded 16 s after the order,
+  order.paid and browser verify applied once only (`results/cloud_webhook.json`). Atlas open to 0.0.0.0/0.
+  Test companies moved back to Free.

@@ -131,6 +131,8 @@ retrieval were not changed, except where a phase says so (streaming moved gate 2
 | API tests (offline) | 90 passed | 165 passed, 0 failed | `baseline.json`, `phase8_tests.json` |
 | Storage limits / webhook receiver tests | - | 4/4, 12/12 | `phase8_tests.json` |
 | Web tests (Playwright) | 0 | 19 passed, 0 failed | `phase6_web.json` |
+| Live API checks: transcripts isolation, test checkout, webhook signature, rate limit | - | 13/13 | `cloud_extras.json` |
+| Real Razorpay webhook to the live API (test payment) | never sent (needed a public URL) | 2 events; payment.captured upgraded 16 s after the order; others applied once only | `cloud_webhook.json` |
 | Azure Container Apps: first request after 21 min idle | - | 56.74 s / 54.85 s / 50.37 s (image pulled each time: 44.9 s / 41.9 s / 38.0 s; first deploy 32.4 s) | `phase7_azure.json` cold, `phase7_azure_events.json` |
 | Cloud Run: first request after 21 min idle | - | 0.18 s / 0.16 s / 0.14 s (not cold: kept warm by the 5-min uptime check) | `phase7_azure.json` cold |
 | Warm /search p50 (ms), Azure vs Cloud Run | 432 / 410 / 400 (Cloud Run) | 255 / 251 / 250 (Azure) | `phase7_azure.json` warm |
@@ -158,6 +160,8 @@ Read with care:
   (a user searching another company gets 0 chunks).
 - Billing: Checkout signatures and webhook signatures are verified, events are applied once by event
   ID, and the amount must match the order. Users cannot change their own plan (column grants).
+- Redis, MongoDB and Razorpay secrets are in Google Secret Manager (Mumbai), readable only by the
+  API's service account. The Razorpay key ID is public by design and is a plain setting.
 
 ## Run it locally
 
@@ -205,8 +209,12 @@ Results table: `node scripts/test-counts.mjs` then `node scripts/results-table.m
 - One API instance, no load test. Latency numbers are small samples.
 - All evaluation data is synthetic and small (14-44 test rows per set); several results are noted as
   within noise in the decisions log.
-- **Upgrade features off in the cloud.** Redis, MongoDB and Razorpay are not set up on Cloud Run, so
-  each is turned off there (the API works without them; billing answers 503). Atlas accepts only the
-  laptop's IP.
-- **Razorpay webhooks never sent by Razorpay.** Webhook handling was tested with events signed by the
-  test script. Razorpay itself never sent one, because it needs a public URL.
+- **Atlas is open to any IP address** (`0.0.0.0/0`), because Cloud Run has no fixed outgoing address
+  without a paid add-on. The database password is the only lock; the `gd-api` database user can
+  only write to the `governeddesk` database.
+- **The live retrieval cache is unproven.** The demo's lifetime cap refuses every ask before the cache
+  runs. The cache was measured locally (phase 3).
+- **Billing is test mode on a public demo.** Any admin can upgrade with a test payment. The daily and
+  lifetime caps still limit spend.
+- **Leftover MongoDB settings.** Deleting a company leaves its transcripts on/off setting in MongoDB
+  (no questions). Its transcripts expire after 30 days.
