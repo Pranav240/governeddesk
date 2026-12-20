@@ -1,0 +1,18 @@
+# Known vulnerabilities accepted on purpose (read by .github/workflows/security-scans.yml).
+# One per line: <project folder> <advisory id>  # why
+# An entry counts only for its own project. The workflow prints the full audit first, without this
+# list, so a fixed release still shows in the log. Remove an entry once a fixed release is locked.
+# Details: docs/security-scans.md
+
+# orjson 3.13.0 (latest release, no fix as of 2026-12-21). Comes in through langsmith
+# (langchain-text-splitters -> langchain-core). FastAPI imports it at start-up only for ORJSONResponse,
+# which this API does not use; LangSmith tracing is not used, so no request data reaches orjson.
+api PYSEC-2026-4403  # orjson.loads key hash collision: the API never calls orjson.loads
+api PYSEC-2026-4404  # orjson.dumps heap overflow (numbers): the API never calls orjson.dumps
+api PYSEC-2026-4405  # orjson.loads on a released memoryview: the API never calls orjson.loads
+api PYSEC-2026-4406  # orjson.dumps heap overflow (nested arrays): the API never calls orjson.dumps
+
+# diskcache 5.6.3: accepted by Pranav on 2026-12-21. Only in the eval group, through Ragas; not in the deployed
+# image. Needs someone who can write to the cache folder, and eval/ragas_eval.py uses no cache.
+# 5.6.4 (2026-12-15) is under two weeks old, and its public commits show no change to the pickle behaviour.
+api PYSEC-2026-2447  # unsafe pickle in cache files: eval only, no cache used

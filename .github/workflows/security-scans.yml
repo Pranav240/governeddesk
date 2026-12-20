@@ -1,0 +1,108 @@
+# Security scans: known-vulnerable packages (pip-audit, Trivy), risky Python code (Bandit) and
+# Dockerfile mistakes (Trivy). No secrets, read-only token. Findings and what is accepted: docs/security-scans.md
+# Actions are pinned to commit SHAs (releases older than 2 weeks). Tools are pinned to exact versions, and
+# their own dependencies may not be newer than 14 days (--exclude-newer).
+name: security-scans
+
+on:
+  pull_request:
+  push:
+    branches: ["feat/**", "week*"]
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC, on main: new advisories appear without any code change
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scans-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pip-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: api, python: "3.11" }
+          - { project: tuning, python: "3.12" }
+          - { project: reranker, python: "3.11" }
+          - { project: agents_crewai, python: "3.11" }
+    name: pip-audit (${{ matrix.project }})
+    env:
+      PROJECT: ${{ matrix.project }}
+      PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.24"
+      # "+cpu" is PyTorch's own build tag. PyPI does not know it, so pip-audit would skip torch.
+      - name: Export the locked dependencies (all groups)
+        run: |
+          uv export -q --locked --project "$PROJECT" --all-groups --all-extras --no-emit-project \
+            --format requirements-txt -o "$RUNNER_TEMP/exported.txt" > /dev/null
+          sed -E 's/^(torch==[0-9.]+)\+cpu/\1/' "$RUNNER_TEMP/exported.txt" > "$RUNNER_TEMP/req.txt"
+          echo "$(grep -c '==' "$RUNNER_TEMP/req.txt") locked packages"
+      - name: Full audit, nothing hidden (information only)
+        run: |
+          uvx -q --exclude-newer "14 days" --python "$PYTHON" pip-audit==2.10.1 \
+            -r "$RUNNER_TEMP/req.txt" --disable-pip --progress-spinner off || true
+      - name: Audit, failing on anything not accepted
+        run: |
+          ignore=()
+          while read -r id; do ignore+=(--ignore-vuln "$id"); done \
+            < <(awk -v p="$PROJECT" '$1 == p { print $2 }' security/pip-audit-accepted.txt)
+          echo "accepted for $PROJECT: ${ignore[*]:-none}"
+          uvx -q --exclude-newer "14 days" --python "$PYTHON" pip-audit==2.10.1 \
+            -r "$RUNNER_TEMP/req.txt" --disable-pip --strict --progress-spinner off "${ignore[@]}"
+
+  bandit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.24"
+      - name: List my Python files (tracked, without tests)
+        run: |
+          git ls-files -z '*.py' ':(exclude,glob)**/tests/**' ':(exclude,glob)**/test_*.py' > "$RUNNER_TEMP/files"
+          echo "$(tr -cd '\0' < "$RUNNER_TEMP/files" | wc -c) files"
+          test -s "$RUNNER_TEMP/files"
+      - name: All findings (information only)
+        run: |
+          xargs -0 uvx -q --exclude-newer "14 days" --python 3.12 bandit==1.9.4 -q --exit-zero \
+            < "$RUNNER_TEMP/files"
+      - name: Fail on HIGH severity
+        run: |
+          xargs -0 uvx -q --exclude-newer "14 days" --python 3.12 bandit==1.9.4 -q --severity-level high \
+            < "$RUNNER_TEMP/files"
+
+  trivy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TRIVY_INCLUDE_DEV_DEPS: "true" # npm dev packages too: they run in CI and on the laptop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # ignore-unfixed applies to packages only. A HIGH Dockerfile mistake always fails.
+      - name: Lockfiles and Dockerfiles, failing on HIGH and CRITICAL with a fix
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: "true"
+          exit-code: "1"
+          cache: "false"
