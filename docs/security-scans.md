@@ -32,13 +32,14 @@ Counts are from Windows. Linux installs a few other packages, which CI covers. P
   Cloud Run).
 - Stops being true if someone uses `ORJSONResponse` or turns on LangSmith tracing.
 
-**diskcache 5.6.3: real advisory, not reachable. NOT accepted yet, so the api job fails.**
+**diskcache 5.6.3: real advisory, not reachable. Accepted on 2026-12-21.**
 
 - PYSEC-2026-2447 / CVE-2025-69872: it stores Python pickles, so someone who can write to the cache folder
   can run code when the cache is read.
 - Only in the `eval` group, through Ragas. Not in the deployed image. `eval/ragas_eval.py` uses no cache.
 - 5.6.4 came out on 2026-12-15. It is newer than the two-week rule allows, and the public commits show no
   change to the pickle behaviour, so upgrading may only silence the scanner.
+- Stops being true if an eval starts using the Ragas disk cache.
 
 ## Bandit: 45 files, 39 findings, 0 HIGH
 
@@ -57,7 +58,7 @@ Counts are from Windows. Linux installs a few other packages, which CI covers. P
 
 | Where | Finding | Verdict |
 |---|---|---|
-| `web/package-lock.json` | cross-spawn 7.0.6: CVE-2026-137199 (CRITICAL), CVE-2026-137197 and CVE-2026-137198 (HIGH) | **Real.** Command injection on Windows. Dev-only, through ESLint; not in the deployed site, and nothing here passes it untrusted input. Fixed in 7.1.2 (2026-11-29). **Not fixed yet, so the Trivy job fails.** |
+| `web/package-lock.json` | cross-spawn 7.0.6: CVE-2026-137199 (CRITICAL), CVE-2026-137197 and CVE-2026-137198 (HIGH) | **Real.** Command injection on Windows. Dev-only, through ESLint; not in the deployed site, and nothing here passes it untrusted input. **Fixed on 2026-12-21** by updating to 7.1.2 (released 2026-11-29), lockfile only. |
 | `web/package-lock.json` | minimatch 11.0.9: CVE-2026-141514 (LOW) | Dev-only, through ESLint. Below the failing level. |
 | `api/uv.lock` | diskcache (MEDIUM, no fix) | See above. |
 | both Dockerfiles | no `HEALTHCHECK` (LOW) | Cloud Run does not use it. |

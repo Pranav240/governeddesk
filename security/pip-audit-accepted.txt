@@ -11,3 +11,8 @@ api PYSEC-2026-4403  # orjson.loads key hash collision: the API never calls orjs
 api PYSEC-2026-4404  # orjson.dumps heap overflow (numbers): the API never calls orjson.dumps
 api PYSEC-2026-4405  # orjson.loads on a released memoryview: the API never calls orjson.loads
 api PYSEC-2026-4406  # orjson.dumps heap overflow (nested arrays): the API never calls orjson.dumps
+
+# diskcache 5.6.3: accepted by Pranav on 2026-12-21. Only in the eval group, through Ragas; not in the deployed
+# image. Needs someone who can write to the cache folder, and eval/ragas_eval.py uses no cache.
+# 5.6.4 (2026-12-15) is under two weeks old, and its public commits show no change to the pickle behaviour.
+api PYSEC-2026-2447  # unsafe pickle in cache files: eval only, no cache used
