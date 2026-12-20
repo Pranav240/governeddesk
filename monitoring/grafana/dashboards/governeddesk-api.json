@@ -160,7 +160,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "Latency p50 by route",
-      "description": "Estimated from histogram buckets (10 ms to 60 s), so it is approximate. /ask/stream counts the whole stream.",
+      "description": "Estimated from histogram buckets (10 ms to 60 s), so it is approximate. Below 10 ms it is a guess: 5 ms only means 'under 10 ms'. /ask/stream counts the whole stream.",
       "datasource": {
         "type": "prometheus",
         "uid": "gd-prometheus"
@@ -220,7 +220,7 @@
       "id": 4,
       "type": "timeseries",
       "title": "Latency p95 by route",
-      "description": "Estimated from histogram buckets (10 ms to 60 s), so it is approximate. /ask/stream counts the whole stream.",
+      "description": "Estimated from histogram buckets (10 ms to 60 s), so it is approximate. Below 10 ms it is a guess: 5 ms only means 'under 10 ms'. /ask/stream counts the whole stream.",
       "datasource": {
         "type": "prometheus",
         "uid": "gd-prometheus"

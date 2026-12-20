@@ -43,6 +43,7 @@ first start, so changing the variable later does nothing until you do that.
 
 - `route` is the template (`/requests/{request_id}/decision`), never the real path. Paths that match no route
   are `unmatched`. No user, company or question text.
+- p50 and p95 are estimated from the buckets. Under 10 ms the graph cannot tell 1 ms from 9 ms.
 - `/metrics` and browser CORS preflight requests are not counted.
 - A stream that breaks after it started counts as 5xx, although the browser saw a 200.
 
