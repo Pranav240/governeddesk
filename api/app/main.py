@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from fastapi.concurrency import run_in_threadpool
 
-from . import assist, billing, cache, llm, stream, transcripts, usage
+from . import assist, billing, cache, llm, metrics, stream, transcripts, usage
 from .answer import _refusal, _weak, answer_question, candidates, retrieve
 from .ops_client import OpsUnavailable
 from .config import get_settings
@@ -21,6 +21,7 @@ from .supa import AuthUnavailable, first_row, user_client, user_id_from_token
 llm.check_prices()
 
 app = FastAPI(title="GovernedDesk API")
+metrics.install(app)  # local monitoring, off unless METRICS_ENABLED is set; before CORS, see app/metrics.py
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().allowed_origins,
